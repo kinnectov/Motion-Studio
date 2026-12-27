@@ -1,0 +1,123 @@
+{
+  "projectName": "Урок у доски",
+  "slug": "chalk-zfl7",
+  "videoType": "presenter",
+  "aspect": "9:16",
+  "stylePreset": "emerald-dark",
+  "watermark": "@motion_studio",
+  "bgWatermark": "LEARN",
+  "watermarkMode": "throughout",
+  "watermarkPos": "bottom-center",
+  "watermarkOpacity": 0.85,
+  "outroDuration": 2.8,
+  "outroText": "Подписывайся, чтобы не пропустить новое",
+  "outroButton": "Подписаться",
+  "avatarFile": null,
+  "avatarUrl": null,
+  "showCaptions": true,
+  "showProgress": true,
+  "showCounter": true,
+  "endFadeOut": true,
+  "liveStickman": true,
+  "talkMode": "auto",
+  "lipSyncEnvelope": null,
+  "lipSyncHz": 30,
+  "soundEnabled": true,
+  "musicStyle": "ambient",
+  "sfxVolume": 0.65,
+  "voiceoverFile": null,
+  "voiceoverVolume": 1,
+  "stickmanPackId": "мой-герой-lart",
+  "defaultStickman": "1",
+  "chatHistory": [
+    {
+      "role": "bot",
+      "text": "Привет! Я AI-режиссёр Motion Studio. Напиши тему ролика, нажми «📝 По абзацам» (чтобы смонтировать видео 1-в-1 по тексту) или попроси поправить сцену.",
+      "actions": []
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-chalk-1-1798354747051",
+      "type": "hero",
+      "duration": 3.4,
+      "kicker": "РАЗБОР У ДОСКИ",
+      "pill": "Живой ведущий",
+      "title": "Смотри, как [быстро] растёт канал",
+      "subtitle": "Сейчас возьму мел и нарисую всю схему",
+      "narration": "Привет! Сейчас я возьму мел и прямо на доске нарисую, как растёт канал.",
+      "animation": "zoom-in",
+      "stickmanPose": "4",
+      "stickmanTalkPose": "6",
+      "stickmanAction": "wave",
+      "data": {
+        "showBar": true
+      }
+    },
+    {
+      "id": "scene-chalk-2-1798354747051",
+      "type": "chalkboard",
+      "duration": 4.8,
+      "kicker": "РИСУЕМ МЕЛОМ",
+      "pill": "Шаг 1 · Схема",
+      "title": "Рост на длинной дистанции",
+      "subtitle": "",
+      "narration": "Смотри на доску: регулярные шаги складываются и дают мощный рост плюс триста двадцать процентов.",
+      "animation": "slide-up",
+      "stickmanPose": "2",
+      "stickmanTalkPose": "6",
+      "stickmanAction": "chalk",
+      "data": {
+        "sketch": "growth",
+        "chalkColor": "#f8fafc",
+        "accentChalk": "#10f59b",
+        "note": "Регулярность × качество = рост",
+        "highlightText": "+320%"
+      }
+    },
+    {
+      "id": "scene-chalk-3-1798354747051",
+      "type": "chalkboard",
+      "duration": 4.4,
+      "kicker": "ИДЕЯ",
+      "pill": "Шаг 2 · Фокус",
+      "title": "Одна сильная идея в ролик",
+      "subtitle": "",
+      "narration": "Не перегружай зрителя: одна яркая идея и понятный пример работают лучше всего.",
+      "animation": "blur-pop",
+      "stickmanPose": "5",
+      "stickmanTalkPose": "8",
+      "stickmanAction": "chalk",
+      "data": {
+        "sketch": "bulb",
+        "chalkColor": "#f8fafc",
+        "accentChalk": "#fde047",
+        "note": "1 ролик = 1 главная мысль",
+        "highlightText": "ХИТ"
+      }
+    },
+    {
+      "id": "scene-chalk-4-1798354747051",
+      "type": "equation",
+      "duration": 3.8,
+      "kicker": "ИТОГ",
+      "pill": "Забирай формулу",
+      "title": "Твой результат с первого дня",
+      "subtitle": "Подписывайся и пробуй!",
+      "narration": "Классная идея плюс регулярный выпуск дают взрывной результат и живую аудиторию!",
+      "animation": "zoom-in",
+      "stickmanPose": "7",
+      "stickmanTalkPose": "6",
+      "stickmanAction": "celebrate",
+      "data": {
+        "leftTag": "Подача",
+        "leftValue": "Просто",
+        "rightTag": "Ритм",
+        "rightValue": "3×/нед",
+        "resultTag": "РЕЗУЛЬТАТ",
+        "resultValue": "Рост и подписчики"
+      }
+    }
+  ],
+  "updatedAt": "2026-12-27T07:00:38.450Z"
+}

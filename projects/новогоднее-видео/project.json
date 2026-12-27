@@ -1,0 +1,169 @@
+{
+  "projectName": "новогоднее видео",
+  "slug": "новогоднее-видео",
+  "videoType": "presenter",
+  "aspect": "9:16",
+  "stylePreset": "new-year",
+  "watermark": "@motion_studio",
+  "bgWatermark": "GROWTH",
+  "watermarkMode": "throughout",
+  "watermarkPos": "bottom-center",
+  "watermarkOpacity": 0.85,
+  "outroDuration": 2.8,
+  "outroText": "Подписывайся, чтобы не пропустить новое",
+  "outroButton": "Подписаться",
+  "avatarFile": null,
+  "avatarUrl": null,
+  "showCaptions": true,
+  "showProgress": true,
+  "showCounter": true,
+  "endFadeOut": true,
+  "liveStickman": true,
+  "talkMode": "auto",
+  "lipSyncEnvelope": null,
+  "lipSyncHz": 30,
+  "soundEnabled": true,
+  "musicStyle": "ambient",
+  "sfxVolume": 0.65,
+  "voiceoverFile": null,
+  "voiceoverVolume": 1,
+  "stickmanPackId": "default",
+  "defaultStickman": "1",
+  "media": [],
+  "overlays": [],
+  "widgets": [],
+  "chatHistory": [
+    {
+      "role": "bot",
+      "text": "Привет! Я AI-режиссёр Motion Studio. Напиши тему ролика, нажми «📝 По абзацам» (чтобы смонтировать видео 1-в-1 по тексту) или попроси поправить сцену.",
+      "actions": []
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-1-1798356171181",
+      "type": "hero",
+      "duration": 3.6,
+      "kicker": "СТАРТ",
+      "pill": "Ловушка новичка",
+      "title": "Жду первые [10 тысяч] подписчиков",
+      "subtitle": "новогоднее видео — разбор по шагам",
+      "narration": "Жду первые десять тысяч подписчиков, чтобы начать продавать.",
+      "animation": "zoom-in",
+      "stickmanPose": "1",
+      "stickmanTalkPose": "6",
+      "stickmanAction": "auto",
+      "data": {
+        "showBar": true
+      }
+    },
+    {
+      "id": "scene-2-1798356171182",
+      "type": "gauge",
+      "duration": 3.6,
+      "kicker": "РЫВОК НА ИЗНОС",
+      "pill": "Знакомо?",
+      "title": "Режим «пашу каждый день»",
+      "subtitle": "Без системы запал заканчивается за 2 недели",
+      "narration": "На рывке без системы удерживают темп всего семнадцать процентов.",
+      "animation": "slide-up",
+      "stickmanPose": "5",
+      "stickmanTalkPose": "1",
+      "stickmanAction": "auto",
+      "data": {
+        "percent": 17,
+        "label": "Устойчивость темпа"
+      }
+    },
+    {
+      "id": "scene-3-1798356171182",
+      "type": "toggle",
+      "duration": 3.8,
+      "kicker": "СМЕНА ФОКУСА",
+      "pill": "Монетизация",
+      "title": "Как забирать результат сразу",
+      "subtitle": "Переключаем фокус на действие",
+      "narration": "Вместо ожидания охватов включай реальные продажи с первых постов.",
+      "animation": "blur-pop",
+      "stickmanPose": "2",
+      "stickmanTalkPose": "6",
+      "stickmanAction": "auto",
+      "data": {
+        "leftLabel": "Ждать",
+        "rightLabel": "Продавать",
+        "activeRight": true,
+        "badge": "Продавать",
+        "caption": "Деньги с первых постов"
+      }
+    },
+    {
+      "id": "scene-4-1798356171182",
+      "type": "metric",
+      "duration": 3.5,
+      "kicker": "МИНИМУМ",
+      "pill": "Минимум аудитории",
+      "title": "Достаточно для первых продаж",
+      "subtitle": "Начни с сотни живых подписчиков",
+      "narration": "Даже сто человек уже достаточно для первых продаж.",
+      "animation": "zoom-in",
+      "stickmanPose": "8",
+      "stickmanTalkPose": "2",
+      "stickmanAction": "auto",
+      "data": {
+        "value": "100",
+        "unit": "чел",
+        "numericTarget": 100
+      }
+    },
+    {
+      "id": "scene-5-1798356171182",
+      "type": "chart",
+      "duration": 3.9,
+      "kicker": "СИЛА ДИСТАНЦИИ",
+      "pill": "Главный фактор",
+      "title": "Охваты на дистанции",
+      "subtitle": "Решает только регулярность на длинном отрезке",
+      "narration": "На длинном отрезке решает только регулярная дистанция.",
+      "animation": "slide-up",
+      "stickmanPose": "3",
+      "stickmanTalkPose": "7",
+      "stickmanAction": "auto",
+      "data": {
+        "badge": "В долгую",
+        "stat": "+320%",
+        "points": [
+          12,
+          18,
+          26,
+          38,
+          56,
+          78,
+          100
+        ]
+      }
+    },
+    {
+      "id": "scene-6-1798356171182",
+      "type": "equation",
+      "duration": 3.8,
+      "kicker": "ДВОЙНАЯ ВЫГОДА",
+      "pill": "Маховик дохода",
+      "title": "Что дают первые клиенты",
+      "subtitle": "Сохраняй формулу",
+      "narration": "Живая оплата плюс кейсы дают деньги и доверие.",
+      "animation": "zoom-in",
+      "stickmanPose": "7",
+      "stickmanTalkPose": "6",
+      "stickmanAction": "auto",
+      "data": {
+        "leftTag": "Оплата",
+        "leftValue": "Живые ₽",
+        "rightTag": "Пруфы",
+        "rightValue": "Кейсы",
+        "resultTag": "РЕЗУЛЬТАТ",
+        "resultValue": "Деньги и доверие"
+      }
+    }
+  ],
+  "updatedAt": "2026-12-27T07:22:51.203Z"
+}

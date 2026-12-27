@@ -1,0 +1,16 @@
+{
+  "id": "неоновый-босс-bf9j",
+  "name": "Неоновый босс",
+  "config": {
+    "bodyColor": "#f4f6ff",
+    "accentColor": "#6366f1",
+    "outlineColor": "rgba(15, 23, 42, 0.38)",
+    "thickness": "normal",
+    "headStyle": "ring",
+    "expression": "wink",
+    "accessory": "headphones",
+    "shoes": true,
+    "glow": true
+  },
+  "updatedAt": "2026-12-26T12:56:41.484Z"
+}

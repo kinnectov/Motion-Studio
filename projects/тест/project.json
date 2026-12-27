@@ -1,0 +1,170 @@
+{
+  "projectName": "тест",
+  "slug": "тест",
+  "videoType": "presenter",
+  "aspect": "9:16",
+  "stylePreset": "editorial-light",
+  "watermark": "@motion_studio",
+  "bgWatermark": "CREATE",
+  "showCaptions": true,
+  "showProgress": true,
+  "showCounter": true,
+  "soundEnabled": true,
+  "musicStyle": "ambient",
+  "sfxVolume": 0.65,
+  "voiceoverFile": null,
+  "voiceoverVolume": 1,
+  "defaultStickman": "7",
+  "chatHistory": [
+    {
+      "role": "bot",
+      "text": "Привет! Я AI-режиссёр Motion Studio. Напиши тему ролика, вставь готовый сценарий или попроси поправить любую сцену — например: «сделай светлый стиль», «поменяй 2 сцену на график +450%» или «добавь чеклист».",
+      "actions": []
+    },
+    {
+      "role": "user",
+      "text": "сделай видео черным"
+    },
+    {
+      "role": "bot",
+      "text": "Собрал ролик из 6 сцен по теме «Черным»! Использую встроенного режиссёра (работает без API). Можешь написать: «сделай светлый стиль», «поменяй 2 сцену на график +450%», «добавь сцену с чеклистом» или подключить Gemini / OpenAI / Ollama в «⚙ AI».",
+      "actions": [
+        "1. hero: Черным",
+        "2. gauge: Рывок без системы быстро сгорает",
+        "3. toggle: Как выстроить «Черным»",
+        "4. metric: Минимум для мощного старта",
+        "5. steps: Что делать прямо сегодня",
+        "6. equation: Главная формула успеха"
+      ],
+      "undoable": true
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-my4f45e7-u21z",
+      "type": "hero",
+      "duration": 3.6,
+      "kicker": "ГЛАВНЫЙ ХУК",
+      "pill": "Важный разбор",
+      "title": "Черным",
+      "subtitle": "Почему это решает результат: Черным",
+      "narration": "Черным. Вот как это работает на самом деле.",
+      "animation": "zoom-in",
+      "stickmanPose": "4",
+      "stickmanTalkPose": "6",
+      "data": {
+        "showBar": true
+      }
+    },
+    {
+      "id": "scene-my4f45e7-b6li",
+      "type": "gauge",
+      "duration": 3.6,
+      "kicker": "ЛОВУШКА СТАРТА",
+      "pill": "Типичная ошибка",
+      "title": "Рывок без системы быстро сгорает",
+      "subtitle": "Хаотичные действия съедают силы и время",
+      "narration": "Большинство выгорают за две недели, потому что действуют на рывке без понятной системы.",
+      "animation": "slide-up",
+      "stickmanPose": "5",
+      "stickmanTalkPose": "2",
+      "data": {
+        "percent": 17,
+        "label": "Устойчивость без системы"
+      }
+    },
+    {
+      "id": "scene-my4f45e7-oe5m",
+      "type": "toggle",
+      "duration": 3.8,
+      "kicker": "СМЕНА ФОКУСА",
+      "pill": "Главный сдвиг",
+      "title": "Как выстроить «Черным»",
+      "subtitle": "Переключаем фокус на системное действие",
+      "narration": "Вместо хаоса и ожидания переключаемся на чёткий процесс и конкретный результат.",
+      "animation": "blur-pop",
+      "stickmanPose": "2",
+      "stickmanTalkPose": "6",
+      "data": {
+        "leftLabel": "Просто ждать",
+        "rightLabel": "Система",
+        "activeRight": true,
+        "badge": "Система",
+        "caption": "Результат с первых шагов"
+      }
+    },
+    {
+      "id": "scene-my4f45e7-9t6a",
+      "type": "metric",
+      "duration": 3.5,
+      "kicker": "ЦИФРА ДНЯ",
+      "pill": "Реальный минимум",
+      "title": "Минимум для мощного старта",
+      "subtitle": "Начни с малого в теме «Черным»",
+      "narration": "Даже 3x / нед уже достаточно, чтобы увидеть первые сильные результаты.",
+      "animation": "zoom-in",
+      "stickmanPose": "8",
+      "stickmanTalkPose": "2",
+      "data": {
+        "value": "3x",
+        "unit": "/ нед",
+        "numericTarget": 3
+      }
+    },
+    {
+      "id": "scene-my4f45e7-p7qt",
+      "type": "steps",
+      "duration": 4.3,
+      "kicker": "ПЛАН НА 3 ШАГА",
+      "pill": "Рабочая схема",
+      "title": "Что делать прямо сегодня",
+      "subtitle": "Пошаговый маршрут без лишней теории",
+      "narration": "Первое — убрать лишнее. Второе — показать процесс. Третье — зафиксировать результат.",
+      "animation": "slide-up",
+      "stickmanPose": "6",
+      "stickmanTalkPose": "6",
+      "data": {
+        "items": [
+          {
+            "num": "01",
+            "title": "Конкретная боль",
+            "desc": "Решай одну понятную цель"
+          },
+          {
+            "num": "02",
+            "title": "Рабочий процесс",
+            "desc": "Прозрачные шаги без пафоса"
+          },
+          {
+            "num": "03",
+            "title": "Итог и цифры",
+            "desc": "Фиксируй измеримый прогресс"
+          }
+        ],
+        "activeIndex": 1
+      }
+    },
+    {
+      "id": "scene-my4f45e7-c6lk",
+      "type": "equation",
+      "duration": 3.8,
+      "kicker": "ИТОГОВАЯ ФОРМУЛА",
+      "pill": "Сохраняй",
+      "title": "Главная формула успеха",
+      "subtitle": "Внедряй с первого дня",
+      "narration": "Регулярные действия плюс живые доказательства дают стабильный результат.",
+      "animation": "zoom-in",
+      "stickmanPose": "7",
+      "stickmanTalkPose": "2",
+      "data": {
+        "leftTag": "Действия",
+        "leftValue": "Система",
+        "rightTag": "Пруфы",
+        "rightValue": "Кейсы",
+        "resultTag": "РЕЗУЛЬТАТ",
+        "resultValue": "Сильный результат"
+      }
+    }
+  ],
+  "updatedAt": "2026-12-26T12:51:02.110Z"
+}

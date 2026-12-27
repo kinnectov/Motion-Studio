@@ -1,0 +1,61 @@
+{
+  "projectName": "fsd",
+  "slug": "fsd",
+  "videoType": "presenter",
+  "aspect": "9:16",
+  "stylePreset": "emerald-dark",
+  "watermark": "@motion_studio",
+  "bgWatermark": "GROWTH",
+  "watermarkMode": "throughout",
+  "watermarkPos": "bottom-center",
+  "watermarkOpacity": 0.85,
+  "outroDuration": 2.8,
+  "outroText": "Подписывайся, чтобы не пропустить новое",
+  "outroButton": "Подписаться",
+  "avatarFile": null,
+  "avatarUrl": null,
+  "showCaptions": true,
+  "showProgress": true,
+  "showCounter": true,
+  "soundEnabled": true,
+  "musicStyle": "ambient",
+  "sfxVolume": 0.65,
+  "voiceoverFile": null,
+  "voiceoverVolume": 1,
+  "stickmanPackId": "мой-герой-lart",
+  "defaultStickman": "1",
+  "chatHistory": [
+    {
+      "role": "bot",
+      "text": "Привет! Я AI-режиссёр Motion Studio. Напиши тему ролика, нажми «📝 По абзацам» (чтобы смонтировать видео 1-в-1 по тексту) или попроси поправить сцену.",
+      "actions": []
+    },
+    {
+      "role": "bot",
+      "text": "Смонтировал видео ровно по 1 абзацам (13.1с)! Весь текст сохранён в субтитрах 1-в-1.",
+      "actions": [
+        "1. [hero · 13.1s] Почему большинство бросают новую привычку уже на"
+      ],
+      "undoable": true
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-my4fm2fu-2alx",
+      "type": "hero",
+      "duration": 13.1,
+      "kicker": "СТАРТ",
+      "pill": "Главная мысль",
+      "title": "Почему большинство [бросают новую] привычку уже на",
+      "subtitle": "Потому что ждут идеального настроения вместо маленького шага каждый вечер. Всего 15 минут в день на дистанции дают рост",
+      "narration": "Почему большинство бросают новую привычку уже на десятый день? Потому что ждут идеального настроения вместо маленького шага каждый вечер. Всего 15 минут в день на дистанции дают рост +300% без выгорания.",
+      "animation": "zoom-in",
+      "stickmanPose": "4",
+      "stickmanTalkPose": "6",
+      "data": {
+        "showBar": true
+      }
+    }
+  ],
+  "updatedAt": "2026-12-26T13:04:58.096Z"
+}

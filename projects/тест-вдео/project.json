@@ -1,0 +1,109 @@
+{
+  "projectName": "тест вдео",
+  "slug": "тест-вдео",
+  "videoType": "presenter",
+  "aspect": "9:16",
+  "stylePreset": "indigo-dark",
+  "watermark": "@motion_studio",
+  "bgWatermark": "GROWTH",
+  "watermarkMode": "throughout",
+  "watermarkPos": "bottom-center",
+  "watermarkOpacity": 0.85,
+  "outroDuration": 2.8,
+  "outroText": "Подписывайся, чтобы не пропустить новое",
+  "outroButton": "Подписаться",
+  "avatarFile": null,
+  "avatarUrl": null,
+  "showCaptions": true,
+  "showProgress": true,
+  "showCounter": true,
+  "endFadeOut": true,
+  "liveStickman": true,
+  "talkMode": "auto",
+  "lipSyncEnvelope": null,
+  "lipSyncHz": 30,
+  "soundEnabled": true,
+  "musicStyle": "ambient",
+  "sfxVolume": 0.65,
+  "voiceoverFile": null,
+  "voiceoverVolume": 1,
+  "stickmanPackId": "default",
+  "defaultStickman": "1",
+  "chatHistory": [
+    {
+      "role": "bot",
+      "text": "Привет! Я AI-режиссёр Motion Studio. Напиши тему ролика, нажми «📝 По абзацам» (чтобы смонтировать видео 1-в-1 по тексту) или попроси поправить сцену.",
+      "actions": []
+    },
+    {
+      "role": "bot",
+      "text": "Смонтировал видео ровно по 3 абзацам (20.5с)! Весь текст сохранён в субтитрах 1-в-1.",
+      "actions": [
+        "1. [hero · 5.1s] Почему 80% крутых идей так и остаются",
+        "2. [metric · 8.7s] Люди ждут идеального момента, новой камеры и",
+        "3. [toggle · 6.7s] Вместо бесконечного планирования запускай маленький тест уже сегодня"
+      ],
+      "undoable": true
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-my5i439b-gct8",
+      "type": "hero",
+      "duration": 5.1,
+      "kicker": "СТАРТ",
+      "pill": "Главная мысль",
+      "title": "Почему [80%] крутых идей так и остаются",
+      "subtitle": "в заметках на телефоне?",
+      "narration": "Почему 80% крутых идей так и остаются в заметках на телефоне?",
+      "animation": "zoom-in",
+      "stickmanPose": "4",
+      "stickmanTalkPose": "6",
+      "stickmanAction": "auto",
+      "data": {
+        "showBar": true
+      }
+    },
+    {
+      "id": "scene-my5i439d-aehy",
+      "type": "metric",
+      "duration": 8.7,
+      "kicker": "АБЗАЦ 02",
+      "pill": "Сцена 2",
+      "title": "Люди ждут [идеального момента,] новой камеры и",
+      "subtitle": "вдохновения, хотя до результата хватает 20 минут в день и одного простого шага.",
+      "narration": "Люди ждут идеального момента, новой камеры и вдохновения, хотя до результата хватает 20 минут в день и одного простого шага.",
+      "animation": "slide-up",
+      "stickmanPose": "8",
+      "stickmanTalkPose": "6",
+      "stickmanAction": "auto",
+      "data": {
+        "value": "20",
+        "unit": "",
+        "numericTarget": 20
+      }
+    },
+    {
+      "id": "scene-my5i439d-67ph",
+      "type": "toggle",
+      "duration": 6.7,
+      "kicker": "ФИНАЛ",
+      "pill": "Итог",
+      "title": "Вместо бесконечного [планирования запускай] маленький тест уже сегодня",
+      "subtitle": "на дистанции это даёт рост +400%.",
+      "narration": "Вместо бесконечного планирования запускай маленький тест уже сегодня — на дистанции это даёт рост +400%.",
+      "animation": "blur-pop",
+      "stickmanPose": "2",
+      "stickmanTalkPose": "6",
+      "stickmanAction": "auto",
+      "data": {
+        "leftLabel": "Бесконечного планирования",
+        "rightLabel": "На дистанции",
+        "activeRight": true,
+        "badge": "На дистанции",
+        "caption": "на дистанции это даёт рост +400%."
+      }
+    }
+  ],
+  "updatedAt": "2026-12-27T07:02:44.377Z"
+}

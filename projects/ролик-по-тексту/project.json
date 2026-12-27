@@ -1,0 +1,58 @@
+{
+  "projectName": "Ролик по тексту",
+  "slug": "ролик-по-тексту",
+  "videoType": "presenter",
+  "aspect": "9:16",
+  "stylePreset": "emerald-dark",
+  "watermark": "@motion_studio",
+  "bgWatermark": "FOCUS",
+  "watermarkMode": "throughout",
+  "watermarkPos": "bottom-center",
+  "watermarkOpacity": 0.85,
+  "outroDuration": 2.8,
+  "outroText": "Подписывайся, чтобы не пропустить новое",
+  "outroButton": "Подписаться",
+  "avatarFile": null,
+  "avatarUrl": null,
+  "showCaptions": true,
+  "showProgress": true,
+  "showCounter": true,
+  "endFadeOut": true,
+  "soundEnabled": true,
+  "musicStyle": "ambient",
+  "sfxVolume": 0.65,
+  "voiceoverFile": null,
+  "voiceoverVolume": 1,
+  "stickmanPackId": "мой-герой-lart",
+  "defaultStickman": "1",
+  "chatHistory": [
+    {
+      "role": "bot",
+      "text": "Смонтировал видео ровно по 1 абзацам (10с)! Весь текст сохранён в субтитрах 1-в-1.",
+      "actions": [
+        "1. [hero · 10s] Почему большинство бросают новую привычку?"
+      ],
+      "undoable": false
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-my4fuztr-52l5",
+      "type": "gauge",
+      "duration": 10,
+      "kicker": "СТАРТ",
+      "pill": "Главная мысль",
+      "title": "Почему большинство [бросают новую] привычку",
+      "subtitle": "Потому что ждут идеального настроения. Всего 17% держат темп.",
+      "narration": "Почему большинство бросают новую привычку? Потому что ждут идеального настроения. Всего 17% держат темп.",
+      "animation": "zoom-in",
+      "stickmanPose": "4",
+      "stickmanTalkPose": "6",
+      "data": {
+        "percent": 17,
+        "label": "Устойчивость темпа"
+      }
+    }
+  ],
+  "updatedAt": "2026-12-26T13:12:33.731Z"
+}

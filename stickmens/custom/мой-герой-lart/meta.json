@@ -1,0 +1,16 @@
+{
+  "id": "мой-герой-lart",
+  "name": "Мой герой",
+  "config": {
+    "bodyColor": "#6e79aa",
+    "accentColor": "#52cb54",
+    "outlineColor": "rgba(15, 23, 42, 0.38)",
+    "thickness": "normal",
+    "headStyle": "ring",
+    "expression": "smile",
+    "accessory": "none",
+    "shoes": true,
+    "glow": false
+  },
+  "updatedAt": "2026-12-26T13:04:22.223Z"
+}

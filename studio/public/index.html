@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motion Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=7" />
+</head>
+<body>
+  <!-- SCREEN 1: WELCOME -->
+  <div id="screen-welcome" class="screen active">
+    <div class="welcome-shell">
+      <header class="welcome-topbar">
+        <div class="brand-row">
+          <div class="brand-logo">M</div>
+          <div>
+            <div class="brand-name">MOTION STUDIO</div>
+            <div class="brand-sub">AI-студия моушн-роликов</div>
+          </div>
+        </div>
+        <div class="welcome-status">
+          <span id="status-ffmpeg" class="status-pill">FFmpeg: проверка...</span>
+          <span id="status-ai" class="status-pill status-pill-btn" title="Настроить AI-агента">AI: Встроенный режиссёр</span>
+          <button id="btn-welcome-ai-settings" class="btn-secondary btn-sm">⚙ AI</button>
+        </div>
+      </header>
+
+      <div class="welcome-hero">
+        <div class="hero-copy">
+          <span class="brand-badge">9:16 · 16:9 · 1:1 · MP4 H.264</span>
+          <h1>Создавайте вирусные видео с AI-агентом</h1>
+          <p class="subtitle">
+            Объяснительные ролики с анимированными блоками (графики, датчики, чеклисты, схемы, формулы) и презентации со стикменами — с караоке-субтитрами, звуком и экспортом в MP4.
+          </p>
+          <div class="hero-cta-row">
+            <button id="btn-create-new" class="btn-primary btn-xl">
+              <span>+</span> Создать новое видео
+            </button>
+            <button id="btn-welcome-chalk" class="btn-secondary btn-xl-side">
+              🖍 Стикмен с мелом
+            </button>
+            <button id="btn-welcome-paragraphs" class="btn-secondary btn-xl-side">
+              📝 По абзацам
+            </button>
+            <button id="btn-open-projects-dir" class="btn-secondary btn-xl-side">
+              Папка проектов
+            </button>
+          </div>
+          <div class="hero-hints">
+            <span>① Выбери стиль или стикмена</span>
+            <span>② Опиши ролик / вставь текст</span>
+            <span>③ Загрузи озвучку для липсинка → MP4</span>
+          </div>
+        </div>
+        <div class="hero-previews">
+          <div class="hero-style-tile">
+            <video src="/styles/1.mp4" muted loop autoplay playsinline></video>
+            <span>Светлый editorial · 1.mp4</span>
+          </div>
+          <div class="hero-style-tile">
+            <video src="/styles/40.mp4" muted loop autoplay playsinline></video>
+            <span>Тёмный изумруд · 40.mp4</span>
+          </div>
+        </div>
+      </div>
+
+      <section id="recent-projects-wrap" class="recent-wrap hidden">
+        <div class="recent-head">
+          <h3>Недавние проекты</h3>
+          <span id="recent-count" class="muted-text"></span>
+        </div>
+        <div id="recent-projects-list" class="recent-grid"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: PROJECT NAME & FORMAT -->
+  <div id="screen-name" class="screen">
+    <div class="wizard-card">
+      <button class="btn-back" data-back="screen-welcome">← Назад</button>
+      <div class="step-label">Шаг 1 из 2</div>
+      <h2>Название и формат</h2>
+      <p class="subtitle">Пробелы автоматически заменяются на дефис (<code>-</code>).</p>
+      <input id="input-project-name" type="text" placeholder="Например: почему выгорают новички" autocomplete="off" />
+      <div class="slug-preview">
+        Папка проекта: <strong id="slug-preview-text">test-video</strong>
+      </div>
+
+      <div class="field-label">Формат кадра</div>
+      <div class="aspect-picker" id="wizard-aspect-picker">
+        <button class="aspect-card active" data-aspect="9:16">
+          <span class="aspect-box a-916"></span>
+          <strong>9:16</strong>
+          <small>Reels / Shorts</small>
+        </button>
+        <button class="aspect-card" data-aspect="16:9">
+          <span class="aspect-box a-169"></span>
+          <strong>16:9</strong>
+          <small>YouTube</small>
+        </button>
+        <button class="aspect-card" data-aspect="1:1">
+          <span class="aspect-box a-11"></span>
+          <strong>1:1</strong>
+          <small>Квадрат</small>
+        </button>
+      </div>
+
+      <button id="btn-name-next" class="btn-primary btn-full">Далее →</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: VIDEO TYPE & STYLE -->
+  <div id="screen-type" class="screen">
+    <div class="wizard-card wizard-wide">
+      <div class="wizard-top-row">
+        <button class="btn-back" data-back="screen-name">← Назад</button>
+        <div class="step-label">Шаг 2 из 2 · <strong id="type-project-slug">test-video</strong></div>
+      </div>
+      <h2>Выберите тип, стиль и идею ролика</h2>
+      <p class="subtitle">Все настройки можно в любой момент поменять внутри студии или попросить AI-агента.</p>
+
+      <div class="type-grid">
+        <!-- Explainer -->
+        <div class="type-card selected" data-type="explainer" id="type-card-explainer">
+          <div class="type-header">
+            <span class="type-icon">🧱</span>
+            <div>
+              <h3>Объяснительный</h3>
+              <p>Динамичные блоки, графики, датчики, чеклисты, схемы и караоке-субтитры</p>
+            </div>
+          </div>
+          <div class="type-examples">
+            <div class="examples-label">Референсы из папки <code>styles</code>:</div>
+            <div id="style-videos-grid" class="style-videos-grid"></div>
+          </div>
+          <div class="type-examples">
+            <div class="examples-label">Цветовой стиль:</div>
+            <div class="preset-row" id="wizard-style-presets"></div>
+          </div>
+          <button class="btn-primary btn-select-type" data-type="explainer">Выбрать Объяснительный</button>
+        </div>
+
+        <!-- Presenter / Stickman -->
+        <div class="type-card" data-type="presenter" id="type-card-presenter">
+          <div class="type-header">
+            <span class="type-icon">🕺</span>
+            <div>
+              <h3>Показывающийся</h3>
+              <p>Стикмен-ведущий жестикулирует и объясняет материал рядом с карточками</p>
+            </div>
+          </div>
+          <div class="type-examples">
+            <div class="examples-label-row">
+              <div class="examples-label" style="margin-bottom:0;">Персонаж (<code>stickmens</code>):</div>
+              <button type="button" id="btn-wizard-gen-stickman" class="btn-secondary btn-sm">✨ Свой стикмен</button>
+            </div>
+            <select id="wizard-stickman-pack" style="margin:7px 0;"></select>
+            <div id="stickman-picker-grid" class="stickman-grid"></div>
+          </div>
+          <button class="btn-primary btn-select-type" data-type="presenter">Выбрать Показывающийся</button>
+        </div>
+      </div>
+
+      <div class="wizard-prompt-box">
+        <div class="wizard-prompt-head">
+          <label for="wizard-initial-prompt" style="margin-bottom:0;">Сразу сгенерировать сцены с AI-агентом <span class="muted-text">(необязательно)</span></label>
+          <button type="button" id="btn-wizard-paragraphs" class="btn-secondary btn-sm">📝 Вставить текст по абзацам</button>
+        </div>
+        <div class="wizard-prompt-row" style="margin-top:8px;">
+          <input id="wizard-initial-prompt" type="text" placeholder="Например: Сделай 6 сцен про то, почему 100 подписчиков достаточно для первых продаж" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 4: STUDIO WORKSPACE -->
+  <div id="screen-studio" class="screen">
+    <header class="studio-topbar">
+      <div class="topbar-left">
+        <button id="btn-home" class="btn-ghost btn-sm">← Проекты</button>
+        <span class="topbar-divider"></span>
+        <span class="studio-title" id="studio-project-title">test-video</span>
+        <span class="studio-badge" id="studio-type-badge">Объяснительный</span>
+        <select id="quick-aspect" class="topbar-select" title="Формат видео">
+          <option value="9:16">9:16</option>
+          <option value="16:9">16:9</option>
+          <option value="1:1">1:1</option>
+        </select>
+        <select id="quick-style" class="topbar-select" title="Стиль">
+          <option value="emerald-dark">Изумруд (тёмн.)</option>
+          <option value="editorial-light">Editorial (светл.)</option>
+          <option value="indigo-dark">Индиго (тёмн.)</option>
+          <option value="sunset-dark">Закат (тёмн.)</option>
+          <option value="new-year">🎄 Новогодний · Новое!</option>
+        </select>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-undo" class="btn-ghost btn-sm" title="Отменить (Ctrl+Z)" disabled>↩</button>
+        <button id="btn-redo" class="btn-ghost btn-sm" title="Повторить (Ctrl+Y)" disabled>↪</button>
+        <button id="btn-cover-open" class="btn-secondary btn-sm" title="Сделать обложку из кадра без стикмена">🖼 Обложка</button>
+        <button id="btn-ai-settings" class="btn-secondary btn-sm" title="Настройки AI-провайдера">⚙ AI</button>
+        <button id="btn-save-project" class="btn-secondary btn-sm">💾 Сохранить</button>
+        <button id="btn-export-open" class="btn-primary btn-sm">⬇ Экспорт MP4</button>
+      </div>
+    </header>
+
+    <main class="studio-main">
+      <!-- LEFT: AI AGENT -->
+      <aside class="panel panel-left">
+        <div class="panel-header">
+          <div>
+            <h3>AI Агент</h3>
+            <button id="agent-mode-badge" class="mode-badge" title="Открыть настройки AI">Встроенный режиссёр</button>
+          </div>
+          <button id="btn-clear-chat" class="btn-ghost btn-sm" title="Очистить историю чата">Очистить</button>
+        </div>
+
+        <div id="agent-chat" class="agent-chat"></div>
+
+        <div class="prompt-chips">
+          <button class="chip" data-prompt="Сделай новогодний стиль">🎄 Новогодний</button>
+          <button class="chip" data-prompt="Возьми мел и нарисуй на доске схему роста">🖍 Доска с мелом</button>
+          <button class="chip" data-prompt="Поставь фото на 2 секунду справа">🖼 Фото на 2с</button>
+          <button class="chip" data-prompt="Сделай 6 сцен про то, почему 100 подписчиков достаточно для первых продаж">100 подписчиков</button>
+        </div>
+
+        <div class="agent-input-wrap">
+          <div class="agent-tools-row">
+            <button type="button" id="btn-open-paragraphs" class="btn-secondary btn-sm" style="flex:1;">📝 По абзацам</button>
+            <button type="button" id="btn-open-stickman-gen-left" class="btn-secondary btn-sm" style="flex:1;">✨ Стикмен</button>
+          </div>
+          <textarea id="agent-prompt" rows="3" placeholder="Опишите видео, вставьте абзацы или команду правки... (Enter — отправить)"></textarea>
+          <button id="btn-agent-generate" class="btn-primary btn-full">✨ Отправить агенту</button>
+        </div>
+      </aside>
+
+      <!-- CENTER: STAGE & TIMELINE -->
+      <section class="studio-center">
+        <div class="canvas-stage">
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="studio-canvas" width="1080" height="1920"></canvas>
+          </div>
+          <div class="stage-meta" id="stage-meta">1080×1920 · 30fps</div>
+        </div>
+
+        <div class="player-controls">
+          <button id="btn-prev-scene" class="btn-ghost btn-icon" title="Предыдущая сцена">⏮</button>
+          <button id="btn-play-pause" class="btn-primary btn-sm btn-play">▶ Играть</button>
+          <button id="btn-next-scene" class="btn-ghost btn-icon" title="Следующая сцена">⏭</button>
+          <div id="live-talk-meter" class="talk-meter" title="Индикатор речи и липсинка стикмена">
+            <span></span><span></span><span></span>
+          </div>
+          <span id="time-display" class="time-display">0.0s / 0.0s</span>
+          <div class="scrubber-wrap">
+            <div id="timeline-ticks" class="timeline-ticks"></div>
+            <input id="timeline-scrubber" type="range" min="0" max="100" value="0" step="0.02" />
+          </div>
+          <button id="btn-toggle-mute" class="btn-ghost btn-icon" title="Звук в предпросмотре">🔊</button>
+        </div>
+
+        <div class="scenes-strip-wrap">
+          <div class="scenes-strip-header">
+            <span>Сцены <small id="scenes-count-label" class="muted-text"></small></span>
+            <div class="strip-actions">
+              <div class="strip-timing" title="Подогнать общую длину видео">
+                <span class="muted-text" style="font-size:10px;">⏱</span>
+                <input id="strip-target-dur" type="number" min="1" max="300" step="1" placeholder="сек" />
+                <button type="button" id="btn-strip-fit" class="btn-secondary btn-sm" title="Подогнать все сцены под указанную длину">Подогнать</button>
+              </div>
+              <select id="add-scene-type" class="mini-select" title="Тип новой сцены">
+                <option value="chalkboard">🖍 Доска с мелом</option>
+                <option value="card">Карточка</option>
+                <option value="hero">Хук (обложка)</option>
+                <option value="metric">Счётчик / цифра</option>
+                <option value="chart">График роста</option>
+                <option value="gauge">Датчик %</option>
+                <option value="toggle">Переключатель</option>
+                <option value="steps">Чеклист / шаги</option>
+                <option value="chat">Сообщение (чат)</option>
+                <option value="diagram">Схема с ветками</option>
+                <option value="equation">Формула (A + B)</option>
+              </select>
+              <button id="btn-add-scene" class="btn-secondary btn-sm">+ Добавить</button>
+            </div>
+          </div>
+          <div id="scenes-strip" class="scenes-strip"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT: MANUAL EDITOR -->
+      <aside class="panel panel-right">
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-tab="scene">Сцена</button>
+          <button class="tab-btn" data-tab="project">Проект и звук</button>
+        </div>
+
+        <!-- TAB: SCENE -->
+        <div id="tab-scene" class="tab-pane active">
+          <div class="scene-actions-bar">
+            <button id="btn-move-left" class="btn-secondary btn-sm" title="Сдвинуть влево">←</button>
+            <button id="btn-move-right" class="btn-secondary btn-sm" title="Сдвинуть вправо">→</button>
+            <button id="btn-dup-scene" class="btn-secondary btn-sm" title="Дублировать сцену">Копия</button>
+            <button id="btn-delete-scene" class="btn-danger btn-sm" title="Удалить сцену">Удалить</button>
+          </div>
+
+          <div class="editor-form">
+            <div class="row-2">
+              <label>Тип блока
+                <select id="ed-type">
+                  <option value="hero">Хук (обложка)</option>
+                  <option value="chalkboard">🖍 Доска с мелом</option>
+                  <option value="card">Карточка</option>
+                  <option value="metric">Счётчик / цифра</option>
+                  <option value="chart">График роста</option>
+                  <option value="gauge">Датчик %</option>
+                  <option value="toggle">Переключатель</option>
+                  <option value="steps">Чеклист / шаги</option>
+                  <option value="chat">Сообщение (чат)</option>
+                  <option value="diagram">Схема с ветками</option>
+                  <option value="equation">Формула (A+B)</option>
+                </select>
+              </label>
+              <label>Длительность (с)
+                <input id="ed-duration" type="number" min="0.5" max="60" step="0.1" />
+              </label>
+            </div>
+
+            <div class="dur-quick-row">
+              <button type="button" class="dur-chip" data-dur="2">2с</button>
+              <button type="button" class="dur-chip" data-dur="3">3с</button>
+              <button type="button" class="dur-chip" data-dur="4">4с</button>
+              <button type="button" class="dur-chip" data-dur="5">5с</button>
+              <button type="button" class="dur-chip" data-dur="8">8с</button>
+              <button type="button" class="dur-chip" data-dur="10">10с</button>
+            </div>
+
+            <label>Заголовок <span class="hint-inline">[выделите в скобки]</span>
+              <textarea id="ed-title" rows="2"></textarea>
+            </label>
+
+            <label>Подзаголовок
+              <textarea id="ed-subtitle" rows="2"></textarea>
+            </label>
+
+            <label>Текст для караоке-субтитров
+              <textarea id="ed-narration" rows="2" placeholder="Если пусто — берётся заголовок"></textarea>
+            </label>
+
+            <div class="row-2">
+              <label>Тег вверху справа
+                <input id="ed-kicker" type="text" placeholder="НАПР.: ШАГ 01" />
+              </label>
+              <label>Бейдж в карточке
+                <input id="ed-pill" type="text" placeholder="• Тема блока" />
+              </label>
+            </div>
+
+            <label>Анимация входа
+              <select id="ed-animation">
+                <option value="zoom-in">Приближение (Zoom)</option>
+                <option value="slide-up">Снизу вверх (Slide)</option>
+                <option value="blur-pop">Пружинный Pop</option>
+                <option value="fade-in">Плавное появление</option>
+              </select>
+            </label>
+
+            <!-- Dynamic Type-Specific Fields -->
+            <div id="ed-dynamic-data" class="dynamic-box"></div>
+
+            <!-- Stickman Controls -->
+            <div id="ed-stickman-wrap" class="ed-stickman-wrap">
+              <div class="examples-label-row" style="margin-bottom:6px;">
+                <label style="margin:0;">Персонаж (стикмен)</label>
+                <button type="button" id="btn-open-stickman-gen" class="btn-secondary btn-sm">✨ Создать</button>
+              </div>
+              <div class="pack-select-row">
+                <select id="ed-stickman-pack"></select>
+                <button type="button" id="btn-del-stickman-pack" class="btn-danger btn-sm hidden" title="Удалить этот набор">✕</button>
+              </div>
+              <label style="margin-top:8px;">Действие и реквизит стикмена
+                <select id="ed-stickman-action">
+                  <option value="auto">Авто (умный подбор под сцену)</option>
+                  <option value="chalk">🖍 Берёт мел и рисует</option>
+                  <option value="pointer">👉 Берёт указку и показывает</option>
+                  <option value="talk">🗣 Рассказывает и жестикулирует</option>
+                  <option value="wave">👋 Машет (приветствие)</option>
+                  <option value="think">🤔 Думает (со знаком ?)</option>
+                  <option value="celebrate">🎉 Радуется и прыгает</option>
+                </select>
+              </label>
+              <label style="margin-top:8px;">Основная поза стикмена</label>
+              <div id="ed-stickman-grid" class="stickman-grid small"></div>
+              <label style="margin-top:8px;">Доп. поза (жестикуляция)
+                <select id="ed-stickman-talk">
+                  <option value="1">Поза 1 — спокойно</option>
+                  <option value="2">Поза 2 — указывает вправо</option>
+                  <option value="3">Поза 3 — рука вверх</option>
+                  <option value="4">Поза 4 — приветствие</option>
+                  <option value="5">Поза 5 — думает</option>
+                  <option value="6">Поза 6 — объясняет руками</option>
+                  <option value="7">Поза 7 — победа / финал</option>
+                  <option value="8">Поза 8 — презентует</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: PROJECT & AUDIO -->
+        <div id="tab-project" class="tab-pane">
+          <div class="editor-form">
+            <label>Тип видео
+              <select id="proj-video-type">
+                <option value="explainer">Объяснительный (блоки)</option>
+                <option value="presenter">Показывающийся (стикмен)</option>
+              </select>
+            </label>
+
+            <label>Формат кадра
+              <select id="proj-aspect">
+                <option value="9:16">9:16 — 1080×1920 (Reels / Shorts)</option>
+                <option value="16:9">16:9 — 1920×1080 (YouTube)</option>
+                <option value="1:1">1:1 — 1080×1080 (Квадрат)</option>
+              </select>
+            </label>
+
+            <div>
+              <div class="field-label">Цветовой стиль</div>
+              <div class="preset-row" id="proj-style-presets"></div>
+            </div>
+
+            <div class="avatar-wm-box">
+              <div class="field-label">Аватарка и ник (водяной знак / аутро)</div>
+              <div class="avatar-upload-row">
+                <div class="avatar-preview-circle" id="proj-avatar-preview">MS</div>
+                <div class="avatar-upload-btns">
+                  <label class="btn-secondary btn-sm file-btn">
+                    Загрузить фото
+                    <input id="input-avatar" type="file" accept=".png,.jpg,.jpeg,.webp" hidden />
+                  </label>
+                  <button type="button" id="btn-save-default-avatar" class="btn-ghost btn-sm hidden" title="Сохранить как аватарку по умолчанию">По умолч.</button>
+                  <button type="button" id="btn-remove-avatar" class="btn-danger btn-sm hidden">✕</button>
+                </div>
+              </div>
+              <div class="row-2" style="margin-top:8px;">
+                <label>Ник / канал
+                  <input id="proj-watermark" type="text" placeholder="@motion_studio" />
+                </label>
+                <label>Фоновое слово
+                  <input id="proj-bg-watermark" type="text" placeholder="GROWTH" />
+                </label>
+              </div>
+              <label style="margin-top:8px;">Где показывать водянку
+                <select id="proj-wm-mode">
+                  <option value="throughout">На протяжении всего видео</option>
+                  <option value="end">Только в конце (аутро-экран)</option>
+                  <option value="both">И во время видео, и в конце</option>
+                  <option value="off">Выключено</option>
+                </select>
+              </label>
+              <div class="row-2" id="wm-pos-wrap" style="margin-top:8px;">
+                <label>Позиция
+                  <select id="proj-wm-pos">
+                    <option value="bottom-center">Снизу по центру</option>
+                    <option value="top-left">Сверху слева</option>
+                    <option value="top-right">Сверху справа</option>
+                    <option value="bottom-right">Снизу справа</option>
+                  </select>
+                </label>
+                <label>Прозрачность: <span id="lbl-wm-op">85%</span>
+                  <input id="proj-wm-opacity" type="range" min="0.25" max="1" step="0.05" value="0.85" />
+                </label>
+              </div>
+              <div id="wm-outro-wrap" class="hidden" style="margin-top:8px;display:flex;flex-direction:column;gap:7px;">
+                <div class="row-2">
+                  <label>Длина аутро (с)
+                    <input id="proj-outro-dur" type="number" min="1.2" max="8" step="0.2" value="2.8" />
+                  </label>
+                  <label>Кнопка CTA
+                    <input id="proj-outro-btn" type="text" placeholder="Подписаться" />
+                  </label>
+                </div>
+                <label>Текст на финальном экране
+                  <input id="proj-outro-text" type="text" placeholder="Подписывайся, чтобы не пропустить новое" />
+                </label>
+                <button type="button" id="btn-preview-outro" class="btn-secondary btn-sm btn-full">👁 Посмотреть аутро</button>
+              </div>
+            </div>
+
+            <div class="timing-box">
+              <div class="field-label">⏱ Общая длина видео и финал</div>
+              <div class="row-2">
+                <label>Целевая длина (сек)
+                  <input id="proj-target-dur" type="number" min="1" max="300" step="0.5" placeholder="Напр. 30" />
+                </label>
+                <div style="display:flex;align-items:flex-end;gap:5px;">
+                  <button type="button" id="btn-proj-fit" class="btn-primary btn-sm" style="flex:1;">Подогнать</button>
+                  <button type="button" id="btn-proj-equal" class="btn-secondary btn-sm" title="Сделать все сцены одинаковой длины">Поровну</button>
+                </div>
+              </div>
+              <div class="dur-quick-row" style="margin-top:7px;">
+                <button type="button" class="dur-chip fit-chip" data-fit="15">15с</button>
+                <button type="button" class="dur-chip fit-chip" data-fit="30">30с</button>
+                <button type="button" class="dur-chip fit-chip" data-fit="45">45с</button>
+                <button type="button" class="dur-chip fit-chip" data-fit="60">60с</button>
+              </div>
+              <label class="switch-row" style="margin-top:8px;">
+                <input id="proj-end-fade" type="checkbox" checked />
+                <span>Плавное затухание и завершение в конце</span>
+              </label>
+            </div>
+
+            <div class="toggles-group">
+              <label class="switch-row">
+                <input id="proj-live-stickman" type="checkbox" checked />
+                <span>Живой стикмен (дышит, моргает, рот, руки, мел)</span>
+              </label>
+              <label style="margin-top:2px;">Анимация рта / речь
+                <select id="proj-talk-mode">
+                  <option value="auto">Авто (по озвучке, а без неё — по тексту)</option>
+                  <option value="off">Выключить движение рта</option>
+                </select>
+              </label>
+              <label class="switch-row">
+                <input id="proj-show-captions" type="checkbox" checked />
+                <span>Караоке-субтитры</span>
+              </label>
+              <label class="switch-row">
+                <input id="proj-show-progress" type="checkbox" checked />
+                <span>Полоса прогресса сверху</span>
+              </label>
+              <label class="switch-row">
+                <input id="proj-show-counter" type="checkbox" checked />
+                <span>Счётчик сцен (01 / 06)</span>
+              </label>
+            </div>
+
+            <hr class="sep" />
+
+            <div class="field-label">Звук и озвучка</div>
+            <label class="switch-row">
+              <input id="proj-sound-enabled" type="checkbox" checked />
+              <span>Включить SFX и фон при экспорте</span>
+            </label>
+
+            <label>Фоновая музыка (синтез)
+              <select id="proj-music-style">
+                <option value="ambient">Мягкий Ambient</option>
+                <option value="tech">Технологичный пульс (Tech)</option>
+                <option value="none">Без музыки (только SFX)</option>
+              </select>
+            </label>
+
+            <label>Громкость SFX: <span id="lbl-sfx-vol">65%</span>
+              <input id="proj-sfx-vol" type="range" min="0" max="1" step="0.05" value="0.65" />
+            </label>
+
+            <button id="btn-preview-audio" class="btn-secondary btn-sm btn-full">🎧 Прослушать сгенерированный звук</button>
+
+            <div class="voiceover-box">
+              <div class="field-label">Озвучка (.mp3 / .wav / .m4a)</div>
+              <div id="voiceover-status" class="muted-text" style="font-size:12px;">Не загружена (рот двигается по тексту)</div>
+              <div id="lipsync-status" class="lipsync-badge">Липсинк: авто по тексту</div>
+              <div class="row-2" style="margin-top:8px;">
+                <label class="btn-secondary btn-sm file-btn">
+                  Загрузить аудио
+                  <input id="input-voiceover" type="file" accept=".mp3,.wav,.ogg,.m4a,.webm" hidden />
+                </label>
+                <button id="btn-remove-voiceover" class="btn-danger btn-sm hidden">Удалить</button>
+              </div>
+              <label style="margin-top:8px;">Громкость озвучки: <span id="lbl-vo-vol">100%</span>
+                <input id="proj-vo-vol" type="range" min="0" max="1.5" step="0.05" value="1" />
+              </label>
+            </div>
+
+            <hr class="sep" />
+
+            <div class="media-box">
+              <div class="examples-label-row" style="margin-bottom:6px;">
+                <div class="field-label" style="margin:0;">🖼 Фото на видео</div>
+                <label class="btn-secondary btn-sm file-btn">
+                  + Загрузить
+                  <input id="input-media-photo" type="file" accept=".png,.jpg,.jpeg,.webp,.gif" hidden />
+                </label>
+              </div>
+              <div class="muted-text" style="font-size:10px;margin-bottom:6px;">
+                Можно также написать агенту: «поставь фото на 3 секунду справа» или «с 2 по 5с сверху слева».
+              </div>
+              <div id="media-library-grid" class="media-library-grid"></div>
+              <div id="overlays-list" class="overlays-list"></div>
+            </div>
+
+            <hr class="sep" />
+
+            <div class="widgets-box">
+              <div class="examples-label-row" style="margin-bottom:6px;">
+                <div class="field-label" style="margin:0;">🧩 Виджеты</div>
+                <div style="display:flex;gap:4px;">
+                  <select id="add-widget-type" class="mini-select">
+                    <option value="live-badge">Плашка НОВОЕ/LIVE</option>
+                    <option value="like-cta">Лайк / подписка</option>
+                    <option value="timer">Таймер</option>
+                    <option value="quote-tag">Тег #</option>
+                    <option value="progress-ring">Кольцо прогресса</option>
+                    <option value="snow-garland">Снег и гирлянда</option>
+                  </select>
+                  <button type="button" id="btn-add-widget" class="btn-secondary btn-sm">+</button>
+                </div>
+              </div>
+              <div id="widgets-list" class="widgets-list"></div>
+            </div>
+
+            <hr class="sep" />
+            <button id="btn-open-cur-folder" class="btn-secondary btn-sm btn-full">📂 Открыть папку проекта</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- MODAL: AI SETTINGS -->
+  <div id="modal-ai" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Настройки AI-агента</h3>
+        <button class="btn-ghost btn-sm" data-close="modal-ai">✕</button>
+      </div>
+      <div class="editor-form">
+        <label>Провайдер
+          <select id="cfg-provider">
+            <option value="local">Встроенный режиссёр (работает без API)</option>
+            <option value="gemini">Google Gemini API</option>
+            <option value="openai">OpenAI / OpenRouter / Groq / DeepSeek</option>
+            <option value="ollama">Ollama (локальные модели)</option>
+          </select>
+        </label>
+
+        <div id="cfg-llm-fields" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <label id="cfg-baseurl-wrap">Base URL
+            <input id="cfg-baseurl" type="text" placeholder="https://api.openai.com/v1" />
+          </label>
+          <label>Модель
+            <input id="cfg-model" type="text" placeholder="gemini-2.5-flash" />
+          </label>
+          <label id="cfg-key-wrap">API Key <span id="cfg-key-status" class="hint-inline"></span>
+            <input id="cfg-apikey" type="password" placeholder="Вставьте ключ (сохранится локально в studio/config.json)" />
+          </label>
+          <div id="cfg-ollama-wrap" class="hidden">
+            <button id="btn-check-ollama" class="btn-secondary btn-sm">Найти локальные модели Ollama</button>
+            <div id="ollama-models-list" class="muted-text" style="font-size:12px;margin-top:6px;"></div>
+          </div>
+        </div>
+
+        <p class="modal-note">
+          Без ключа агент работает через встроенного режиссёра: понимает темы, списки, цифры, замену типов блоков, смену стиля, формата и длительности. С ключом Gemini/OpenAI или локальной Ollama он пишет полноценные уникальные сценарии и делает свободные правки в диалоге.
+        </p>
+
+        <div class="modal-foot">
+          <button class="btn-secondary" data-close="modal-ai">Закрыть</button>
+          <button id="btn-save-ai-cfg" class="btn-primary">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXPORT -->
+  <div id="modal-export" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h3>Экспорт видео</h3>
+        <button class="btn-ghost btn-sm" id="btn-export-close">✕</button>
+      </div>
+
+      <div id="export-setup">
+        <div class="export-summary" id="export-summary"></div>
+        <div class="row-2" style="margin:14px 0;">
+          <label>Движок экспорта
+            <select id="exp-engine">
+              <option value="mp4">MP4 H.264 + AAC (FFmpeg, без потери кадров)</option>
+              <option value="webm">WebM (быстрая запись браузером)</option>
+            </select>
+          </label>
+          <label>Частота кадров (FPS)
+            <select id="exp-fps">
+              <option value="30" selected>30 fps (стандарт Reels/Shorts)</option>
+              <option value="24">24 fps (быстрее)</option>
+              <option value="60">60 fps (ультра плавно)</option>
+            </select>
+          </label>
+        </div>
+        <label class="switch-row" style="margin-bottom:16px;">
+          <input id="exp-audio" type="checkbox" checked />
+          <span>Включить аудиодорожку (озвучка / SFX / фон)</span>
+        </label>
+        <div class="modal-foot">
+          <button class="btn-secondary" data-close="modal-export">Отмена</button>
+          <button id="btn-start-export" class="btn-primary">🎬 Начать рендер</button>
+        </div>
+      </div>
+
+      <div id="export-progress-view" class="hidden">
+        <div class="progress-title" id="exp-status-text">Подготовка рендера...</div>
+        <div class="exp-bar-track">
+          <div class="exp-bar-fill" id="exp-bar-fill" style="width:0%"></div>
+        </div>
+        <div class="exp-detail" id="exp-detail-text">0 / 0 кадров</div>
+        <div class="modal-foot">
+          <button id="btn-cancel-export" class="btn-danger">Отменить</button>
+        </div>
+      </div>
+
+      <div id="export-done-view" class="hidden">
+        <div class="export-done-preview">
+          <video id="exp-result-video" controls playsinline></video>
+        </div>
+        <div class="export-done-info" id="exp-done-info"></div>
+        <div class="modal-foot">
+          <button id="btn-exp-open-folder" class="btn-secondary">📂 Открыть папку</button>
+          <a id="btn-exp-download" class="btn-primary" download>⬇ Скачать файл</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOM STICKMAN GENERATOR -->
+  <div id="modal-stickman-gen" class="modal hidden">
+    <div class="modal-card modal-xl">
+      <div class="modal-head">
+        <h3>Генератор своего стикмена (8 поз PNG)</h3>
+        <button class="btn-ghost btn-sm" data-close="modal-stickman-gen">✕</button>
+      </div>
+      <div class="smgen-grid">
+        <div class="smgen-preview-col">
+          <div class="smgen-stage" id="smgen-stage">
+            <canvas id="smgen-main-canvas" width="400" height="500"></canvas>
+          </div>
+          <div class="smgen-bg-toggle">
+            <button type="button" class="btn-secondary btn-sm" id="btn-smgen-bg-toggle">Фон: тёмный</button>
+            <button type="button" class="btn-secondary btn-sm" id="btn-smgen-random">🎲 Случайный</button>
+            <button type="button" class="btn-secondary btn-sm" id="btn-smgen-santa">🎄 Новогодний</button>
+          </div>
+          <div class="smgen-poses-strip" id="smgen-poses-strip"></div>
+        </div>
+        <div class="smgen-controls-col editor-form">
+          <label>Название персонажа
+            <input id="sg-name" type="text" value="Мой герой" placeholder="Например: Неоновый босс" />
+          </label>
+          <div class="row-2">
+            <label>Цвет тела
+              <input id="sg-body-color" type="color" value="#f4f6ff" />
+            </label>
+            <label>Акцент (руки, рот, обувь)
+              <input id="sg-accent-color" type="color" value="#10f59b" />
+            </label>
+          </div>
+          <div class="row-2">
+            <label>Толщина линий
+              <select id="sg-thickness">
+                <option value="thin">Тонкий</option>
+                <option value="normal" selected>Средний</option>
+                <option value="chunky">Плотный</option>
+              </select>
+            </label>
+            <label>Стиль головы
+              <select id="sg-head-style">
+                <option value="solid" selected>Залитая (студийная)</option>
+                <option value="ring">Кольцо с заливкой</option>
+              </select>
+            </label>
+          </div>
+          <div class="row-2">
+            <label>Одежда
+              <select id="sg-outfit">
+                <option value="hoodie" selected>Худи / толстовка</option>
+                <option value="tshirt">Футболка</option>
+                <option value="suit">Деловой костюм</option>
+                <option value="sweater">Тёплый свитер</option>
+                <option value="vest">Жилет и рубашка</option>
+                <option value="santa">🎅 Костюм Санты</option>
+                <option value="none">Без одежды</option>
+              </select>
+            </label>
+            <label>Цвет одежды
+              <input id="sg-outfit-color" type="color" value="#3b82f6" />
+            </label>
+          </div>
+          <div class="row-2">
+            <label>Эмоция / лицо
+              <select id="sg-expression">
+                <option value="smile" selected>Улыбка</option>
+                <option value="happy">Счастливый</option>
+                <option value="neutral">Спокойный</option>
+                <option value="smirk">Ухмылка</option>
+                <option value="surprised">Удивлён</option>
+                <option value="focused">Серьёзный</option>
+                <option value="wink">Подмигивает</option>
+              </select>
+            </label>
+            <label>Аксессуар
+              <select id="sg-accessory">
+                <option value="none">Нет</option>
+                <option value="santa-hat">🎅 Новогодний колпак</option>
+                <option value="scarf">🧣 Тёплый шарф</option>
+                <option value="glasses">Очки</option>
+                <option value="sunglasses">Тёмные очки</option>
+                <option value="cap">Кепка</option>
+                <option value="beanie">Шапка</option>
+                <option value="headphones">Наушники</option>
+                <option value="tie">Галстук</option>
+                <option value="bowtie">Бабочка</option>
+                <option value="crown">Корона</option>
+              </select>
+            </label>
+          </div>
+          <div class="row-2">
+            <label class="switch-row"><input id="sg-shoes" type="checkbox" checked /><span>Кроссовки</span></label>
+            <label class="switch-row"><input id="sg-glow" type="checkbox" /><span>Неоновое свечение</span></label>
+          </div>
+          <p class="modal-note">
+            Все 8 поз сохраняются как прозрачные PNG (`400×500`) в папку <code>D:\Motion Studio\stickmens\custom\</code> и сразу подключаются к вашему ролику и экспорту MP4.
+          </p>
+          <div class="modal-foot">
+            <button type="button" class="btn-secondary" data-close="modal-stickman-gen">Отмена</button>
+            <button type="button" id="btn-smgen-save" class="btn-primary">✨ Сгенерировать 8 поз и выбрать</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXACT PARAGRAPH-BY-PARAGRAPH MONTAGE -->
+  <div id="modal-paragraphs" class="modal hidden">
+    <div class="modal-card modal-xl">
+      <div class="modal-head">
+        <h3>📝 Монтаж ровно по тексту (абзац = сцена)</h3>
+        <button class="btn-ghost btn-sm" data-close="modal-paragraphs">✕</button>
+      </div>
+      <div class="para-grid">
+        <div class="para-left">
+          <div class="row-2" style="margin-bottom:8px;">
+            <label>Как делить текст
+              <select id="para-split-mode">
+                <option value="paragraphs" selected>По абзацам (пустая строка)</option>
+                <option value="lines">Каждая строка = сцена</option>
+              </select>
+            </label>
+            <label>Скорость чтения: <strong id="para-wpm-lbl">150 сл/мин</strong>
+              <input id="para-wpm" type="range" min="90" max="240" step="10" value="150" />
+            </label>
+          </div>
+          <div class="para-fit-row">
+            <span class="muted-text" style="font-size:11px;font-weight:700;">⏱ Общая длина:</span>
+            <input id="para-target-dur" type="number" min="1" max="300" step="0.5" placeholder="Авто" />
+            <button type="button" class="dur-chip para-fit-chip" data-pfit="15">15с</button>
+            <button type="button" class="dur-chip para-fit-chip" data-pfit="30">30с</button>
+            <button type="button" class="dur-chip para-fit-chip" data-pfit="45">45с</button>
+            <button type="button" class="dur-chip para-fit-chip" data-pfit="60">60с</button>
+            <button type="button" id="btn-para-reset-dur" class="btn-ghost btn-sm" title="Сбросить ручные длительности">Сброс</button>
+          </div>
+          <textarea id="para-input" rows="13" placeholder="Вставьте текст, разделённый пустой строкой:
+
+Почему 90% новичков выгорают уже через две недели?
+
+Они пытаются делать по ролику каждый день без системы. Устойчивость такого темпа всего 17%.
+
+Вместо рывков нужен понятный ритм 3 раза в неделю. На дистанции это даёт рост +320%.
+
+Живая оплата + реальные кейсы = стабильные деньги и доверие."></textarea>
+          <div class="para-stats" id="para-stats">0 сцен · 0.0 сек</div>
+        </div>
+        <div class="para-right">
+          <div class="field-label">Предпросмотр сцен (1-в-1 по вашему тексту)</div>
+          <div id="para-preview-list" class="para-preview-list">
+            <div class="muted-text" style="font-size:12px;">Вставьте текст слева — здесь появится точный список сцен и длительности.</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-close="modal-paragraphs">Отмена</button>
+        <button type="button" id="btn-para-mount" class="btn-primary">🎬 Смонтировать видео по тексту</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VIDEO COVER / THUMBNAIL (NO STICKMAN!) -->
+  <div id="modal-cover" class="modal hidden">
+    <div class="modal-card modal-xl">
+      <div class="modal-head">
+        <h3>🖼 Обложка из кадра (без стикмена)</h3>
+        <button class="btn-ghost btn-sm" data-close="modal-cover">✕</button>
+      </div>
+      <div class="cover-grid">
+        <div class="cover-preview-wrap">
+          <canvas id="cover-canvas" width="1080" height="1920"></canvas>
+        </div>
+        <div class="editor-form">
+          <label>Выбрать кадр: <strong id="cover-time-lbl">0.0с</strong>
+            <input id="cover-scrubber" type="range" min="0" max="10" step="0.1" value="1" />
+          </label>
+          <label>Бейдж сверху (необязательно)
+            <input id="cover-badge" type="text" placeholder="Например: НОВОЕ! или ЧАСТЬ 1" />
+          </label>
+          <label>Крупный заголовок снизу (необязательно)
+            <input id="cover-headline" type="text" placeholder="Например: КАК ВЫРАСТИ В 2026" />
+          </label>
+          <div class="toggles-group">
+            <label class="switch-row"><input id="cover-hide-captions" type="checkbox" checked /><span>Убрать караоке-субтитры</span></label>
+            <label class="switch-row"><input id="cover-hide-wm" type="checkbox" /><span>Убрать водяной знак</span></label>
+          </div>
+          <p class="modal-note">
+            Стикмен автоматически скрывается, а карточка аккуратно выравнивается по центру в полном разрешении видео.
+          </p>
+          <div class="modal-foot" style="flex-wrap:wrap;">
+            <button type="button" id="btn-cover-save" class="btn-primary">💾 Сохранить в проект</button>
+            <a id="btn-cover-png" class="btn-secondary btn-sm" download="cover.png">⬇ PNG</a>
+            <a id="btn-cover-jpg" class="btn-secondary btn-sm" download="cover.jpg">⬇ JPG</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Hidden Audio Preview Element -->
+  <audio id="audio-vo-player" preload="auto"></audio>
+  <audio id="audio-sfx-player" preload="auto"></audio>
+
+  <script src="stickman-gen.js?v=7"></script>
+  <script src="live-stickman.js?v=8"></script>
+  <script src="engine.js?v=7"></script>
+  <script src="app.js?v=7"></script>
+</body>
+</html>

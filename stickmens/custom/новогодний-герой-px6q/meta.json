@@ -1,0 +1,18 @@
+{
+  "id": "новогодний-герой-px6q",
+  "name": "Новогодний герой",
+  "config": {
+    "bodyColor": "#fff7ed",
+    "accentColor": "#fbbf24",
+    "outlineColor": "rgba(15, 23, 42, 0.42)",
+    "thickness": "normal",
+    "headStyle": "solid",
+    "expression": "happy",
+    "outfit": "santa",
+    "outfitColor": "#dc2626",
+    "accessory": "santa-hat",
+    "shoes": true,
+    "glow": true
+  },
+  "updatedAt": "2026-12-27T07:19:42.920Z"
+}

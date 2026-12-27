@@ -1,0 +1,16 @@
+{
+  "id": "мой-герой-82zl",
+  "name": "Мой герой",
+  "config": {
+    "bodyColor": "#cf4444",
+    "accentColor": "#6366f1",
+    "outlineColor": "rgba(15, 23, 42, 0.38)",
+    "thickness": "normal",
+    "headStyle": "ring",
+    "expression": "smile",
+    "accessory": "none",
+    "shoes": true,
+    "glow": false
+  },
+  "updatedAt": "2026-12-27T07:05:50.632Z"
+}

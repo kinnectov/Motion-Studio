@@ -1,0 +1,146 @@
+{
+  "projectName": "как сделать тест видео",
+  "slug": "как-сделать-тест-видео",
+  "videoType": "presenter",
+  "aspect": "9:16",
+  "stylePreset": "indigo-dark",
+  "watermark": "@motion_studio",
+  "bgWatermark": "GROWTH",
+  "showCaptions": true,
+  "showProgress": true,
+  "showCounter": true,
+  "soundEnabled": true,
+  "musicStyle": "ambient",
+  "sfxVolume": 0.65,
+  "voiceoverFile": null,
+  "voiceoverVolume": 1,
+  "defaultStickman": "1",
+  "chatHistory": [
+    {
+      "role": "bot",
+      "text": "Привет! Я AI-режиссёр Motion Studio. Напиши тему ролика, вставь готовый сценарий или попроси поправить любую сцену — например: «сделай светлый стиль», «поменяй 2 сцену на график +450%» или «добавь чеклист».",
+      "actions": []
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-1-1798289403943",
+      "type": "hero",
+      "duration": 3.6,
+      "kicker": "СТАРТ",
+      "pill": "Ловушка новичка",
+      "title": "Жду первые [10 тысяч] подписчиков",
+      "subtitle": "как сделать тест видео — разбор по шагам",
+      "narration": "Жду первые десять тысяч подписчиков, чтобы начать продавать.",
+      "animation": "zoom-in",
+      "stickmanPose": "1",
+      "stickmanTalkPose": "6",
+      "data": {
+        "showBar": true
+      }
+    },
+    {
+      "id": "scene-2-1798289403943",
+      "type": "gauge",
+      "duration": 3.6,
+      "kicker": "РЫВОК НА ИЗНОС",
+      "pill": "Знакомо?",
+      "title": "Режим «пашу каждый день»",
+      "subtitle": "Без системы запал заканчивается за 2 недели",
+      "narration": "На рывке без системы удерживают темп всего семнадцать процентов.",
+      "animation": "slide-up",
+      "stickmanPose": "5",
+      "stickmanTalkPose": "1",
+      "data": {
+        "percent": 17,
+        "label": "Устойчивость темпа"
+      }
+    },
+    {
+      "id": "scene-3-1798289403943",
+      "type": "toggle",
+      "duration": 3.8,
+      "kicker": "СМЕНА ФОКУСА",
+      "pill": "Монетизация",
+      "title": "Как забирать результат сразу",
+      "subtitle": "Переключаем фокус на действие",
+      "narration": "Вместо ожидания охватов включай реальные продажи с первых постов.",
+      "animation": "blur-pop",
+      "stickmanPose": "2",
+      "stickmanTalkPose": "6",
+      "data": {
+        "leftLabel": "Ждать",
+        "rightLabel": "Продавать",
+        "activeRight": true,
+        "badge": "Продавать",
+        "caption": "Деньги с первых постов"
+      }
+    },
+    {
+      "id": "scene-4-1798289403943",
+      "type": "metric",
+      "duration": 3.5,
+      "kicker": "МИНИМУМ",
+      "pill": "Минимум аудитории",
+      "title": "Достаточно для первых продаж",
+      "subtitle": "Начни с сотни живых подписчиков",
+      "narration": "Даже сто человек уже достаточно для первых продаж.",
+      "animation": "zoom-in",
+      "stickmanPose": "8",
+      "stickmanTalkPose": "2",
+      "data": {
+        "value": "100",
+        "unit": "чел",
+        "numericTarget": 100
+      }
+    },
+    {
+      "id": "scene-5-1798289403943",
+      "type": "chart",
+      "duration": 3.9,
+      "kicker": "СИЛА ДИСТАНЦИИ",
+      "pill": "Главный фактор",
+      "title": "Охваты на дистанции",
+      "subtitle": "Решает только регулярность на длинном отрезке",
+      "narration": "На длинном отрезке решает только регулярная дистанция.",
+      "animation": "slide-up",
+      "stickmanPose": "3",
+      "stickmanTalkPose": "7",
+      "data": {
+        "badge": "В долгую",
+        "stat": "+320%",
+        "points": [
+          12,
+          18,
+          26,
+          38,
+          56,
+          78,
+          100
+        ]
+      }
+    },
+    {
+      "id": "scene-6-1798289403943",
+      "type": "equation",
+      "duration": 3.8,
+      "kicker": "ДВОЙНАЯ ВЫГОДА",
+      "pill": "Маховик дохода",
+      "title": "Что дают первые клиенты",
+      "subtitle": "Сохраняй формулу",
+      "narration": "Живая оплата плюс кейсы дают деньги и доверие.",
+      "animation": "zoom-in",
+      "stickmanPose": "7",
+      "stickmanTalkPose": "6",
+      "data": {
+        "leftTag": "Оплата",
+        "leftValue": "Живые ₽",
+        "rightTag": "Пруфы",
+        "rightValue": "Кейсы",
+        "resultTag": "РЕЗУЛЬТАТ",
+        "resultValue": "Деньги и доверие"
+      }
+    }
+  ],
+  "updatedAt": "2026-12-26T12:50:03.959Z"
+}
