@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <!-- SCREEN 1: WELCOME -->
@@ -198,6 +198,13 @@
         </select>
       </div>
       <div class="topbar-right">
+        <button type="button" id="studio-profile-pill" class="author-pill" title="Нажмите, чтобы изменить аватарку, имя и ник автора">
+          <span class="author-pill-avatar" id="top-pill-avatar">MS</span>
+          <span class="author-pill-text">
+            <strong id="top-pill-name">Motion Studio</strong>
+            <small id="top-pill-handle">@motion_studio</small>
+          </span>
+        </button>
         <button id="btn-undo" class="btn-ghost btn-sm" title="Отменить (Ctrl+Z)" disabled>↩</button>
         <button id="btn-redo" class="btn-ghost btn-sm" title="Повторить (Ctrl+Y)" disabled>↪</button>
         <button id="btn-cover-open" class="btn-secondary btn-sm" title="Сделать обложку из кадра без стикмена">🖼 Обложка</button>
@@ -445,6 +452,9 @@
                   <button type="button" id="btn-remove-avatar" class="btn-danger btn-sm hidden">✕</button>
                 </div>
               </div>
+              <label style="margin-top:8px;">Имя автора (над ником)
+                <input id="proj-author-name" type="text" placeholder="Например: Motion Studio" />
+              </label>
               <div class="row-2" style="margin-top:8px;">
                 <label>Ник / канал
                   <input id="proj-watermark" type="text" placeholder="@motion_studio" />
@@ -923,6 +933,53 @@
     </div>
   </div>
 
+  <!-- MODAL: AUTHOR PROFILE PILL EDITOR -->
+  <div id="modal-profile" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Профиль автора</h3>
+        <button class="btn-ghost btn-sm" data-close="modal-profile">✕</button>
+      </div>
+      <div class="profile-preview-stage">
+        <div class="author-pill author-pill-lg">
+          <span class="author-pill-avatar" id="prof-preview-avatar">MS</span>
+          <span class="author-pill-text">
+            <strong id="prof-preview-name">Motion Studio</strong>
+            <small id="prof-preview-handle">@motion_studio</small>
+          </span>
+        </div>
+      </div>
+      <div class="editor-form" style="margin-top:14px;">
+        <div class="avatar-upload-row">
+          <label class="btn-secondary btn-sm file-btn" style="flex:1;">
+            📷 Выбрать аватарку
+            <input id="prof-input-avatar" type="file" accept=".png,.jpg,.jpeg,.webp" hidden />
+          </label>
+          <button type="button" id="prof-btn-default-avatar" class="btn-ghost btn-sm hidden" title="Использовать по умолчанию в новых проектах">По умолч.</button>
+          <button type="button" id="prof-btn-remove-avatar" class="btn-danger btn-sm hidden">Удалить фото</button>
+        </div>
+        <label>Имя (верхняя строка)
+          <input id="prof-name" type="text" placeholder="Например: Алексей" />
+        </label>
+        <label>Ник / канал (нижняя строка)
+          <input id="prof-handle" type="text" placeholder="@my_channel" />
+        </label>
+        <label>Показывать на видео
+          <select id="prof-wm-mode">
+            <option value="throughout">На протяжении всего видео</option>
+            <option value="end">Только в конце (аутро-экран)</option>
+            <option value="both">И во время видео, и в конце</option>
+            <option value="off">Только в студии (скрыть на видео)</option>
+          </select>
+        </label>
+        <div class="modal-foot">
+          <button type="button" class="btn-secondary" data-close="modal-profile">Закрыть</button>
+          <button type="button" id="btn-prof-save" class="btn-primary">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>
 
@@ -930,9 +987,9 @@
   <audio id="audio-vo-player" preload="auto"></audio>
   <audio id="audio-sfx-player" preload="auto"></audio>
 
-  <script src="stickman-gen.js?v=7"></script>
-  <script src="live-stickman.js?v=8"></script>
-  <script src="engine.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="stickman-gen.js?v=9"></script>
+  <script src="live-stickman.js?v=9"></script>
+  <script src="engine.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

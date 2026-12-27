@@ -73,6 +73,7 @@ function makeEmptyProject() {
     videoType: 'explainer',
     aspect: '9:16',
     stylePreset: 'emerald-dark',
+    authorName: 'Motion Studio',
     watermark: '@motion_studio',
     bgWatermark: 'GROWTH',
     watermarkMode: 'throughout', // throughout | end | both | off
@@ -656,9 +657,42 @@ function renderStickmanGrid(container, selectedVal, pack, onSelect) {
   });
 }
 
+function updateProfilePillUi() {
+  const name = String(state.project.authorName || 'Motion Studio').trim() || 'Motion Studio';
+  const handle = String(state.project.watermark || '@motion_studio').trim() || '@motion_studio';
+  const url = state.project.avatarUrl || (state.project.avatarFile ? `/projects/${encodeURIComponent(state.project.slug)}/${encodeURIComponent(state.project.avatarFile)}` : state.defaultAvatarUrl);
+  const initials = name.slice(0, 2).toUpperCase() || 'MS';
+
+  const setAvatarEl = (el) => {
+    if (!el) return;
+    if (url) el.innerHTML = `<img src="${escapeHtml(url)}" alt="avatar" />`;
+    else el.textContent = initials;
+  };
+
+  if ($('top-pill-name')) $('top-pill-name').textContent = name;
+  if ($('top-pill-handle')) $('top-pill-handle').textContent = handle;
+  setAvatarEl($('top-pill-avatar'));
+
+  if ($('prof-preview-name')) $('prof-preview-name').textContent = $('prof-name')?.value?.trim() || name;
+  if ($('prof-preview-handle')) $('prof-preview-handle').textContent = $('prof-handle')?.value?.trim() || handle;
+  setAvatarEl($('prof-preview-avatar'));
+
+  if ($('prof-btn-default-avatar')) $('prof-btn-default-avatar').classList.toggle('hidden', !state.project.avatarFile);
+  if ($('prof-btn-remove-avatar')) $('prof-btn-remove-avatar').classList.toggle('hidden', !state.project.avatarFile);
+}
+
+function openProfileModal() {
+  $('prof-name').value = state.project.authorName ?? 'Motion Studio';
+  $('prof-handle').value = state.project.watermark ?? '@motion_studio';
+  $('prof-wm-mode').value = state.project.watermarkMode || 'throughout';
+  updateProfilePillUi();
+  $('modal-profile').classList.remove('hidden');
+}
+
 function loadAvatarImage() {
   const url = state.project.avatarUrl || (state.project.avatarFile ? `/projects/${encodeURIComponent(state.project.slug)}/${encodeURIComponent(state.project.avatarFile)}` : state.defaultAvatarUrl);
   const preview = $('proj-avatar-preview');
+  const initials = String(state.project.authorName || state.project.watermark || 'MS').replace(/^@/, '').trim().slice(0, 2).toUpperCase() || 'MS';
 
   if (url) {
     const img = new Image();
@@ -666,22 +700,23 @@ function loadAvatarImage() {
     img.onload = () => {
       state.avatarImg = img;
       preview.innerHTML = `<img src="${escapeHtml(url)}" alt="avatar" />`;
+      updateProfilePillUi();
       renderFrame();
     };
     img.onerror = () => {
       state.avatarImg = null;
-      const initials = String(state.project.watermark || 'MS').replace(/^@/, '').trim().slice(0, 2).toUpperCase() || 'MS';
       preview.textContent = initials;
+      updateProfilePillUi();
     };
     img.src = url;
     $('btn-save-default-avatar').classList.toggle('hidden', !state.project.avatarFile);
     $('btn-remove-avatar').classList.toggle('hidden', !state.project.avatarFile);
   } else {
     state.avatarImg = null;
-    const initials = String(state.project.watermark || 'MS').replace(/^@/, '').trim().slice(0, 2).toUpperCase() || 'MS';
     preview.textContent = initials;
     $('btn-save-default-avatar').classList.add('hidden');
     $('btn-remove-avatar').classList.add('hidden');
+    updateProfilePillUi();
   }
 }
 
@@ -809,6 +844,7 @@ function syncAllControls() {
   $('quick-style').value = p.stylePreset || 'emerald-dark';
   $('proj-video-type').value = p.videoType || 'explainer';
   $('proj-aspect').value = p.aspect || '9:16';
+  if ($('proj-author-name')) $('proj-author-name').value = p.authorName ?? '';
   $('proj-watermark').value = p.watermark || '';
   $('proj-bg-watermark').value = p.bgWatermark || '';
   $('proj-wm-mode').value = p.watermarkMode || 'throughout';
@@ -2360,8 +2396,58 @@ $('quick-style').addEventListener('change', (e) => {
 $('btn-undo').addEventListener('click', undo);
 $('btn-redo').addEventListener('click', redo);
 $('btn-save-project').addEventListener('click', () => saveProject(false));
+$('studio-profile-pill').addEventListener('click', openProfileModal);
 $('btn-cover-open').addEventListener('click', openCoverModal);
 $('btn-export-open').addEventListener('click', openExportModal);
+
+// Author Profile Pill Modal bindings
+['prof-name', 'prof-handle'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    const nm = $('prof-name').value.trim() || 'Motion Studio';
+    $('prof-preview-name').textContent = nm;
+    $('prof-preview-handle').textContent = $('prof-handle').value.trim() || '@motion_studio';
+    if (!state.avatarImg) {
+      $('prof-preview-avatar').textContent = nm.slice(0, 2).toUpperCase() || 'MS';
+    }
+  });
+});
+
+async function uploadAvatarFile(file) {
+  await saveProject(true);
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(state.project.slug)}/avatar?filename=${encodeURIComponent(file.name)}`,
+    { method: 'POST', body: file }
+  );
+  const data = await res.json();
+  if (data.ok) {
+    state.project.avatarFile = data.avatarFile;
+    state.project.avatarUrl = data.url;
+    loadAvatarImage();
+    toast('Аватарка обновлена!');
+  } else {
+    toast(`Ошибка: ${data.error}`);
+  }
+}
+
+$('prof-input-avatar').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (file) await uploadAvatarFile(file);
+  e.target.value = '';
+});
+$('prof-btn-default-avatar').addEventListener('click', () => $('btn-save-default-avatar').click());
+$('prof-btn-remove-avatar').addEventListener('click', () => $('btn-remove-avatar').click());
+
+$('btn-prof-save').addEventListener('click', async () => {
+  state.project.authorName = $('prof-name').value.trim();
+  state.project.watermark = $('prof-handle').value.trim();
+  state.project.watermarkMode = $('prof-wm-mode').value;
+  syncAllControls();
+  renderScenesStrip();
+  renderFrame();
+  await saveProject(true);
+  $('modal-profile').classList.add('hidden');
+  toast('Профиль автора обновлён!');
+});
 
 // Cover modal bindings
 ['cover-scrubber', 'cover-badge', 'cover-headline', 'cover-hide-captions', 'cover-hide-wm'].forEach((id) => {
@@ -2591,9 +2677,17 @@ $('proj-aspect').addEventListener('change', (e) => {
   syncAllControls();
   renderFrame();
 });
+if ($('proj-author-name')) {
+  $('proj-author-name').addEventListener('input', (e) => {
+    state.project.authorName = e.target.value;
+    updateProfilePillUi();
+    renderFrame();
+  });
+}
 $('proj-watermark').addEventListener('input', (e) => {
   state.project.watermark = e.target.value;
   if (!state.avatarImg) loadAvatarImage();
+  else updateProfilePillUi();
   renderScenesStrip();
   renderFrame();
 });

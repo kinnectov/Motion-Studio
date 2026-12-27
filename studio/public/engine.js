@@ -792,22 +792,30 @@
     const mode = project.watermarkMode || 'throughout';
     if (mode === 'off' || mode === 'end') return;
     const wm = String(project.watermark || '').trim();
+    const authorName = String(project.authorName || '').trim();
     const hasAvatar = Boolean(avatarImg && avatarImg.complete && avatarImg.naturalWidth > 0);
-    if (!wm && !hasAvatar) return;
+    if (!wm && !authorName && !hasAvatar) return;
 
     const alpha = Math.max(0.2, Math.min(1, Number(project.watermarkOpacity ?? 0.85)));
     const pos = project.watermarkPos || 'bottom-center';
-    const fontSize = Math.round(layout.u * 0.023);
-    const avR = hasAvatar || project.showAvatarBadge !== false ? Math.round(fontSize * 0.92) : 0;
-    const padX = Math.round(fontSize * 0.72);
-    const innerGap = avR && wm ? Math.round(fontSize * 0.5) : 0;
+    const showTwoLine = Boolean(authorName);
+    const nameFs = Math.round(layout.u * 0.023);
+    const handleFs = Math.round(layout.u * (showTwoLine ? 0.0185 : 0.023));
+    const avR = hasAvatar || project.showAvatarBadge !== false ? Math.round(layout.u * (showTwoLine ? 0.026 : 0.021)) : 0;
+    const padLeft = Math.round(layout.u * 0.01);
+    const padRight = Math.round(layout.u * 0.022);
+    const innerGap = avR && (wm || authorName) ? Math.round(layout.u * 0.014) : 0;
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = `700 ${fontSize}px ${FONT_MONO}`;
-    const textW = wm ? ctx.measureText(wm).width : 0;
-    const pillH = Math.max(Math.round(fontSize * 2.2), avR * 2 + 12);
-    const pillW = padX * 2 + avR * 2 + innerGap + textW;
+    ctx.font = `800 ${nameFs}px ${FONT_DISPLAY}`;
+    const nameW = showTwoLine ? ctx.measureText(authorName).width : 0;
+    ctx.font = `600 ${handleFs}px ${FONT_MONO}`;
+    const handleW = wm ? ctx.measureText(wm).width : 0;
+    const textW = Math.max(nameW, handleW);
+
+    const pillH = Math.max(avR * 2 + Math.round(layout.u * 0.014), showTwoLine ? Math.round(layout.u * 0.064) : Math.round(layout.u * 0.048));
+    const pillW = padLeft + avR * 2 + innerGap + textW + padRight;
 
     let px = W / 2 - pillW / 2;
     let py = layout.watermarkY - pillH / 2;
@@ -822,22 +830,34 @@
       py = layout.watermarkY - pillH / 2;
     }
 
-    ctx.fillStyle = theme.isLight ? 'rgba(255,255,255,0.78)' : 'rgba(8, 16, 20, 0.72)';
-    ctx.strokeStyle = theme.subtle;
-    ctx.lineWidth = 1.6;
+    ctx.fillStyle = theme.isLight ? 'rgba(255,255,255,0.86)' : 'rgba(17, 24, 34, 0.86)';
+    ctx.strokeStyle = theme.isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.10)';
+    ctx.lineWidth = 1.8;
     rr(ctx, px, py, pillW, pillH, pillH / 2);
     ctx.fill();
     ctx.stroke();
 
-    let cx = px + padX;
+    let cx = px + padLeft;
     if (avR > 0) {
-      drawCircularAvatar(ctx, cx + avR, py + pillH / 2, avR, avatarImg, wm, theme);
+      drawCircularAvatar(ctx, cx + avR, py + pillH / 2, avR, avatarImg, authorName || wm, theme);
       cx += avR * 2 + innerGap;
     }
-    if (wm) {
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    if (showTwoLine && wm) {
+      ctx.font = `800 ${nameFs}px ${FONT_DISPLAY}`;
       ctx.fillStyle = theme.text;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
+      ctx.fillText(authorName, cx, py + pillH * 0.37);
+      ctx.font = `600 ${handleFs}px ${FONT_MONO}`;
+      ctx.fillStyle = theme.muted;
+      ctx.fillText(wm, cx, py + pillH * 0.69);
+    } else if (showTwoLine) {
+      ctx.font = `800 ${nameFs}px ${FONT_DISPLAY}`;
+      ctx.fillStyle = theme.text;
+      ctx.fillText(authorName, cx, py + pillH / 2 + 1);
+    } else if (wm) {
+      ctx.font = `700 ${handleFs}px ${FONT_MONO}`;
+      ctx.fillStyle = theme.text;
       ctx.fillText(wm, cx, py + pillH / 2 + 1);
     }
     ctx.restore();
@@ -849,8 +869,9 @@
     const pulse = 1 + 0.04 * Math.sin(globalTime * 4.2);
     const u = layout.u;
     const cx = W / 2;
-    const cy = H * 0.44;
+    const cy = H * 0.42;
     const avR = Math.round(u * 0.13);
+    const authorName = String(project.authorName || '').trim();
     const handle = String(project.watermark || '@motion_studio').trim() || '@motion_studio';
     const ctaText = String(project.outroText || 'Подписывайся, чтобы не пропустить новое').trim();
     const ctaBtn = String(project.outroButton || 'Подписаться').trim();
@@ -875,21 +896,30 @@
       ctx.shadowColor = theme.accent;
       ctx.shadowBlur = 45;
     }
-    drawCircularAvatar(ctx, 0, 0, avR, avatarImg, handle, theme);
+    drawCircularAvatar(ctx, 0, 0, avR, avatarImg, authorName || handle, theme);
     ctx.restore();
 
-    // Handle / nickname
-    const nameY = cy + avR + Math.round(u * 0.075);
-    const nameFs = Math.round(u * 0.062);
-    ctx.font = `900 ${nameFs}px ${FONT_DISPLAY}`;
-    ctx.fillStyle = theme.text;
+    // Name & handle
+    let nameY = cy + avR + Math.round(u * 0.072);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(handle, cx, nameY, W - layout.padX * 2);
+    if (authorName) {
+      ctx.font = `900 ${Math.round(u * 0.062)}px ${FONT_DISPLAY}`;
+      ctx.fillStyle = theme.text;
+      ctx.fillText(authorName, cx, nameY, W - layout.padX * 2);
+      nameY += Math.round(u * 0.056);
+      ctx.font = `600 ${Math.round(u * 0.032)}px ${FONT_MONO}`;
+      ctx.fillStyle = theme.muted;
+      ctx.fillText(handle, cx, nameY, W - layout.padX * 2);
+    } else {
+      ctx.font = `900 ${Math.round(u * 0.062)}px ${FONT_DISPLAY}`;
+      ctx.fillStyle = theme.text;
+      ctx.fillText(handle, cx, nameY, W - layout.padX * 2);
+    }
 
     // Subtitle CTA
     if (ctaText) {
-      const subY = nameY + Math.round(u * 0.072);
+      const subY = nameY + Math.round(u * 0.068);
       ctx.font = `600 ${Math.round(u * 0.03)}px ${FONT_DISPLAY}`;
       ctx.fillStyle = theme.muted;
       const lines = wrapPlainLines(ctx, ctaText, W - layout.padX * 2.5, 2);
@@ -898,7 +928,7 @@
 
     // Pulsing Follow button pill
     if (ctaBtn) {
-      const btnY = nameY + Math.round(u * 0.175);
+      const btnY = nameY + Math.round(u * 0.168);
       const bfs = Math.round(u * 0.03);
       ctx.save();
       ctx.translate(cx, btnY);
