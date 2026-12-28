@@ -12,6 +12,29 @@ const TYPE_LABELS = {
   chat: 'Чат',
   diagram: 'Схема',
   equation: 'Формула',
+  vs: 'Баттл VS',
+  'before-after': 'До / После',
+  quote: 'Цитата',
+  timeline: 'Таймлайн',
+  progress: 'Прогресс',
+  donut: 'Круговая',
+  bars: 'Столбцы',
+  funnel: 'Воронка',
+  podium: 'Пьедестал',
+  'pros-cons': 'Плюсы/Минусы',
+  'myth-fact': 'Миф/Правда',
+  rating: 'Отзыв 5★',
+  pricing: 'Оффер',
+  alert: 'Важно',
+  poll: 'Опрос',
+  checklist: 'Чек-лист',
+  notification: 'Push',
+  'kpi-grid': 'KPI 2×2',
+  calendar: 'Календарь',
+  code: 'Код',
+  phone: 'Смартфон',
+  roadmap: 'Roadmap',
+  cta: 'CTA',
 };
 
 const CLASSIC_STICKMAN_CFG = {
@@ -198,6 +221,7 @@ function redo() {
 function updateUndoButtons() {
   $('btn-undo').disabled = !state.undoStack.length;
   $('btn-redo').disabled = !state.redoStack.length;
+  if ($('btn-strike-undo')) $('btn-strike-undo').disabled = !state.undoStack.length;
 }
 
 function totalDuration() {
@@ -281,6 +305,52 @@ function makeDefaultData(type) {
       };
     case 'card':
       return { rightLabel: 'Логика алгоритмов' };
+    case 'vs':
+      return { leftTitle: 'Обычный путь', leftSub: 'Много хаоса', rightTitle: 'Система', rightSub: 'Чёткий результат', winner: 'right' };
+    case 'before-after':
+      return { beforeLabel: 'ДО', beforeText: 'Выгорание и 0 заявок', afterLabel: 'ПОСЛЕ', afterText: 'Стабильный поток и рост' };
+    case 'quote':
+      return { quote: 'Дисциплина всегда побеждает мотивацию на длинной дистанции.', author: 'Правило роста', role: 'Заметка дня' };
+    case 'timeline':
+      return { items: [{ tag: 'ДЕНЬ 1', title: 'Старт и идея' }, { tag: 'ДЕНЬ 7', title: 'Первые тесты' }, { tag: 'ДЕНЬ 30', title: 'Система и рост' }] };
+    case 'progress':
+      return { bars: [{ label: 'Стабильность', value: 92 }, { label: 'Охваты', value: 78 }, { label: 'Конверсия', value: 64 }] };
+    case 'donut':
+      return { percent: 74, centerLabel: 'результат', segments: [{ label: 'Практика', value: 74 }, { label: 'Теория', value: 26 }] };
+    case 'bars':
+      return { items: [{ label: 'Пн', value: 28 }, { label: 'Вт', value: 44 }, { label: 'Ср', value: 62 }, { label: 'Чт', value: 85 }, { label: 'Пт', value: 100 }], unit: '%' };
+    case 'funnel':
+      return { stages: [{ label: 'Просмотры', value: '10 000', ratio: 1 }, { label: 'Вовлечение', value: '2 400', ratio: 0.78 }, { label: 'Переходы', value: '520', ratio: 0.56 }, { label: 'Заявки', value: '84', ratio: 0.36 }] };
+    case 'podium':
+      return { first: 'Регулярность', second: 'Подача', third: 'Тренды' };
+    case 'pros-cons':
+      return { pros: ['Быстрый запуск', 'Понятная система', 'Рост на дистанции'], cons: ['Нужен ритм', 'Без магии за 1 день'] };
+    case 'myth-fact':
+      return { myth: 'Нужно 100k подписчиков', fact: 'Достаточно 100 живых людей' };
+    case 'rating':
+      return { stars: 5, reviewer: 'Алексей К.', role: 'Клиент', text: 'За две недели выстроили понятный план и получили первые заявки!' };
+    case 'pricing':
+      return { oldPrice: '9 900 ₽', newPrice: '2 990 ₽', badge: '-70%', features: ['Полный разбор', 'Готовые шаблоны', 'Поддержка'] };
+    case 'alert':
+      return { badge: 'ОШИБКА №1', tip: 'Не пропускай больше двух дней подряд' };
+    case 'poll':
+      return { question: 'Что важнее для роста?', options: [{ label: 'Регулярность', percent: 76 }, { label: 'Идеальный монтаж', percent: 24 }] };
+    case 'checklist':
+      return { items: ['Выбрать одну тему', 'Снять короткий ролик', 'Опубликовать без правок', 'Замерить отклик'] };
+    case 'notification':
+      return { app: 'Motion Studio', time: 'только что', head: 'Новая заявка!', body: 'Хочу такой же ролик для своего проекта 🚀' };
+    case 'kpi-grid':
+      return { items: [{ label: 'Охваты', value: '+320%' }, { label: 'Заявки', value: '48' }, { label: 'Удержание', value: '81%' }, { label: 'Ритм', value: '3×/нед' }] };
+    case 'calendar':
+      return { month: 'ПЛАН НА НЕДЕЛЮ', activeDays: [0, 2, 4, 6], streak: '4 выпуска' };
+    case 'code':
+      return { file: 'growth.js', lines: ['const step = "1 ролик в 2 дня";', 'const consistency = true;', 'if (consistency) grow("+320%");', 'export default result;'] };
+    case 'phone':
+      return { screenTag: 'LIVE', screenValue: '+1 240', screenLabel: 'новых подписчиков', cta: 'Открыть разбор' };
+    case 'roadmap':
+      return { steps: [{ num: '1', label: 'Идея' }, { num: '2', label: 'Сценарий' }, { num: '3', label: 'Монтаж' }, { num: '4', label: 'Релиз' }], activeStep: 2 };
+    case 'cta':
+      return { badge: 'ФИНАЛ', button: 'Подписаться →', hint: 'Сохрани, чтобы не потерять' };
     default:
       return { showBar: true };
   }
@@ -399,20 +469,20 @@ async function loadHealth() {
 
 function updateAiBadges(ai) {
   const p = ai?.provider || 'local';
-  let label = 'Встроенный режиссёр';
+  let label = 'Strike AI · Умный';
   let isLlm = false;
   if (p === 'gemini') {
-    label = `Gemini · ${ai.model || 'flash'}`;
+    label = `Strike · Gemini (${ai.model || 'flash'})`;
     isLlm = true;
   } else if (p === 'openai') {
-    label = `OpenAI · ${ai.model || 'gpt'}`;
+    label = `Strike · OpenAI (${ai.model || 'gpt'})`;
     isLlm = true;
   } else if (p === 'ollama') {
-    label = `Ollama · ${ai.model || 'local'}`;
+    label = `Strike · Ollama (${ai.model || 'local'})`;
     isLlm = true;
   }
   const wBadge = $('status-ai');
-  wBadge.textContent = `AI: ${label}`;
+  wBadge.textContent = `⚡ ${label}`;
   wBadge.className = `status-pill status-pill-btn ${isLlm ? 'ok' : ''}`;
 
   const aBadge = $('agent-mode-badge');
@@ -822,8 +892,9 @@ function enterStudio() {
     state.project.chatHistory = [
       {
         role: 'bot',
-        text: 'Привет! Я AI-режиссёр Motion Studio. Напиши тему ролика, нажми «📝 По абзацам» (чтобы смонтировать видео 1-в-1 по тексту) или попроси поправить сцену.',
+        text: '⚡ Привет! Я Strike AI v0.2.0. Вставь абзацы — я прочитаю каждый, подумаю и подберу лучшую из 34 карточек! Можно открыть большую вкладку «⚡ Strike AI» кнопкой ⤢ сверху.',
         actions: [],
+        reasoning: [],
       },
     ];
   }
@@ -1501,6 +1572,212 @@ function renderDynamicFields(scene) {
       <div class="dynamic-box-title">Опции карточки</div>
       <label>Подпись справа сверху <input id="dy-crl" type="text" value="${escapeHtml(d.rightLabel ?? '')}" /></label>`;
     bind('dy-crl', (el) => (d.rightLabel = el.value));
+  } else if (t === 'vs') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">⚔️ Баттл VS</div>
+      <div class="row-2">
+        <label>Слева <input id="dy-vlt" type="text" value="${escapeHtml(d.leftTitle ?? '')}" /></label>
+        <label>Подзаг. слева <input id="dy-vls" type="text" value="${escapeHtml(d.leftSub ?? '')}" /></label>
+      </div>
+      <div class="row-2">
+        <label>Справа <input id="dy-vrt" type="text" value="${escapeHtml(d.rightTitle ?? '')}" /></label>
+        <label>Подзаг. справа <input id="dy-vrs" type="text" value="${escapeHtml(d.rightSub ?? '')}" /></label>
+      </div>
+      <label>Победитель <select id="dy-vw"><option value="right" ${d.winner !== 'left' ? 'selected' : ''}>Справа</option><option value="left" ${d.winner === 'left' ? 'selected' : ''}>Слева</option></select></label>`;
+    bind('dy-vlt', (el) => (d.leftTitle = el.value));
+    bind('dy-vls', (el) => (d.leftSub = el.value));
+    bind('dy-vrt', (el) => (d.rightTitle = el.value));
+    bind('dy-vrs', (el) => (d.rightSub = el.value));
+    bind('dy-vw', (el) => (d.winner = el.value), 'change');
+  } else if (t === 'before-after') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">До / После</div>
+      <div class="row-2">
+        <label>Бейдж ДО <input id="dy-bl" type="text" value="${escapeHtml(d.beforeLabel ?? 'ДО')}" /></label>
+        <label>Бейдж ПОСЛЕ <input id="dy-al" type="text" value="${escapeHtml(d.afterLabel ?? 'ПОСЛЕ')}" /></label>
+      </div>
+      <label>Текст ДО <input id="dy-bt" type="text" value="${escapeHtml(d.beforeText ?? '')}" /></label>
+      <label>Текст ПОСЛЕ <input id="dy-at" type="text" value="${escapeHtml(d.afterText ?? '')}" /></label>`;
+    bind('dy-bl', (el) => (d.beforeLabel = el.value));
+    bind('dy-al', (el) => (d.afterLabel = el.value));
+    bind('dy-bt', (el) => (d.beforeText = el.value));
+    bind('dy-at', (el) => (d.afterText = el.value));
+  } else if (t === 'myth-fact') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Миф / Правда</div>
+      <label>Миф (будет зачёркнут) <input id="dy-mfm" type="text" value="${escapeHtml(d.myth ?? '')}" /></label>
+      <label>Правда <input id="dy-mff" type="text" value="${escapeHtml(d.fact ?? '')}" /></label>`;
+    bind('dy-mfm', (el) => (d.myth = el.value));
+    bind('dy-mff', (el) => (d.fact = el.value));
+  } else if (t === 'quote') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Цитата</div>
+      <label>Текст цитаты <textarea id="dy-qq" rows="2">${escapeHtml(d.quote ?? '')}</textarea></label>
+      <div class="row-2">
+        <label>Автор <input id="dy-qa" type="text" value="${escapeHtml(d.author ?? '')}" /></label>
+        <label>Подпись <input id="dy-qr" type="text" value="${escapeHtml(d.role ?? '')}" /></label>
+      </div>`;
+    bind('dy-qq', (el) => (d.quote = el.value));
+    bind('dy-qa', (el) => (d.author = el.value));
+    bind('dy-qr', (el) => (d.role = el.value));
+  } else if (t === 'pricing') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Цена / Оффер</div>
+      <div class="row-2">
+        <label>Старая цена <input id="dy-po" type="text" value="${escapeHtml(d.oldPrice ?? '')}" /></label>
+        <label>Новая цена <input id="dy-pn" type="text" value="${escapeHtml(d.newPrice ?? '')}" /></label>
+      </div>
+      <label>Бейдж скидки <input id="dy-pb" type="text" value="${escapeHtml(d.badge ?? '-70%')}" /></label>
+      <label>Пункты (через ;) <input id="dy-pf" type="text" value="${escapeHtml((d.features || []).join('; '))}" /></label>`;
+    bind('dy-po', (el) => (d.oldPrice = el.value));
+    bind('dy-pn', (el) => (d.newPrice = el.value));
+    bind('dy-pb', (el) => (d.badge = el.value));
+    bind('dy-pf', (el) => (d.features = el.value.split(';').map((x) => x.trim()).filter(Boolean)));
+  } else if (t === 'rating') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Отзыв 5★</div>
+      <div class="row-2">
+        <label>Звёзды <input id="dy-rs" type="number" min="1" max="5" value="${Number(d.stars ?? 5)}" /></label>
+        <label>Имя <input id="dy-rn" type="text" value="${escapeHtml(d.reviewer ?? '')}" /></label>
+      </div>
+      <label>Роль <input id="dy-rr" type="text" value="${escapeHtml(d.role ?? '')}" /></label>
+      <label>Текст отзыва <textarea id="dy-rt" rows="2">${escapeHtml(d.text ?? '')}</textarea></label>`;
+    bind('dy-rs', (el) => (d.stars = Math.max(1, Math.min(5, Number(el.value) || 5))));
+    bind('dy-rn', (el) => (d.reviewer = el.value));
+    bind('dy-rr', (el) => (d.role = el.value));
+    bind('dy-rt', (el) => (d.text = el.value));
+  } else if (t === 'alert') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Важно / Ошибка</div>
+      <label>Бейдж <input id="dy-alb" type="text" value="${escapeHtml(d.badge ?? 'ОШИБКА №1')}" /></label>
+      <label>Совет снизу <input id="dy-alt" type="text" value="${escapeHtml(d.tip ?? '')}" /></label>`;
+    bind('dy-alb', (el) => (d.badge = el.value));
+    bind('dy-alt', (el) => (d.tip = el.value));
+  } else if (t === 'notification') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Push-уведомление</div>
+      <div class="row-2">
+        <label>Приложение <input id="dy-na" type="text" value="${escapeHtml(d.app ?? 'Motion Studio')}" /></label>
+        <label>Время <input id="dy-nt" type="text" value="${escapeHtml(d.time ?? 'сейчас')}" /></label>
+      </div>
+      <label>Заголовок <input id="dy-nh" type="text" value="${escapeHtml(d.head ?? '')}" /></label>
+      <label>Текст <input id="dy-nb" type="text" value="${escapeHtml(d.body ?? '')}" /></label>`;
+    bind('dy-na', (el) => (d.app = el.value));
+    bind('dy-nt', (el) => (d.time = el.value));
+    bind('dy-nh', (el) => (d.head = el.value));
+    bind('dy-nb', (el) => (d.body = el.value));
+  } else if (t === 'podium') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Пьедестал Топ-3</div>
+      <label>1 место 👑 <input id="dy-pd1" type="text" value="${escapeHtml(d.first ?? '')}" /></label>
+      <div class="row-2">
+        <label>2 место <input id="dy-pd2" type="text" value="${escapeHtml(d.second ?? '')}" /></label>
+        <label>3 место <input id="dy-pd3" type="text" value="${escapeHtml(d.third ?? '')}" /></label>
+      </div>`;
+    bind('dy-pd1', (el) => (d.first = el.value));
+    bind('dy-pd2', (el) => (d.second = el.value));
+    bind('dy-pd3', (el) => (d.third = el.value));
+  } else if (t === 'cta') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Призыв к действию (CTA)</div>
+      <div class="row-2">
+        <label>Бейдж <input id="dy-ctb" type="text" value="${escapeHtml(d.badge ?? 'ФИНАЛ')}" /></label>
+        <label>Кнопка <input id="dy-ctbt" type="text" value="${escapeHtml(d.button ?? 'Подписаться →')}" /></label>
+      </div>
+      <label>Подсказка снизу <input id="dy-cth" type="text" value="${escapeHtml(d.hint ?? '')}" /></label>`;
+    bind('dy-ctb', (el) => (d.badge = el.value));
+    bind('dy-ctbt', (el) => (d.button = el.value));
+    bind('dy-cth', (el) => (d.hint = el.value));
+  } else if (t === 'checklist') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Чек-лист ✓ (каждый пункт с новой строки)</div>
+      <textarea id="dy-cki" rows="4">${escapeHtml((d.items || []).join('\n'))}</textarea>`;
+    bind('dy-cki', (el) => (d.items = el.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5)));
+  } else if (t === 'pros-cons') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Плюсы и Минусы (через ;)</div>
+      <label>Плюсы ✓ <input id="dy-prp" type="text" value="${escapeHtml((d.pros || []).join('; '))}" /></label>
+      <label>Минусы ✕ <input id="dy-prc" type="text" value="${escapeHtml((d.cons || []).join('; '))}" /></label>`;
+    bind('dy-prp', (el) => (d.pros = el.value.split(';').map((x) => x.trim()).filter(Boolean)));
+    bind('dy-prc', (el) => (d.cons = el.value.split(';').map((x) => x.trim()).filter(Boolean)));
+  } else if (t === 'code') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Окно кода</div>
+      <label>Имя файла <input id="dy-cdf" type="text" value="${escapeHtml(d.file ?? 'app.js')}" /></label>
+      <label>Строки кода <textarea id="dy-cdl" rows="4" style="font-family:var(--font-mono);font-size:11px;">${escapeHtml((d.lines || []).join('\n'))}</textarea></label>`;
+    bind('dy-cdf', (el) => (d.file = el.value));
+    bind('dy-cdl', (el) => (d.lines = el.value.split('\n').slice(0, 6)));
+  } else if (t === 'donut') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Круговая диаграмма</div>
+      <label>Процент: <strong id="dy-dpl">${Number(d.percent ?? 74)}%</strong>
+        <input id="dy-dp" type="range" min="1" max="100" value="${Number(d.percent ?? 74)}" />
+      </label>
+      <label>Подпись в центре <input id="dy-dcl" type="text" value="${escapeHtml(d.centerLabel ?? '')}" /></label>`;
+    bind('dy-dp', (el) => {
+      d.percent = Number(el.value);
+      $('dy-dpl').textContent = `${d.percent}%`;
+      if (Array.isArray(d.segments) && d.segments.length >= 2) {
+        d.segments[0].value = d.percent;
+        d.segments[1].value = Math.max(0, 100 - d.percent);
+      }
+    });
+    bind('dy-dcl', (el) => (d.centerLabel = el.value));
+  } else if (t === 'phone') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Экран смартфона</div>
+      <div class="row-2">
+        <label>Тег <input id="dy-pht" type="text" value="${escapeHtml(d.screenTag ?? 'LIVE')}" /></label>
+        <label>Цифра <input id="dy-phv" type="text" value="${escapeHtml(d.screenValue ?? '+1 240')}" /></label>
+      </div>
+      <label>Подпись <input id="dy-phl" type="text" value="${escapeHtml(d.screenLabel ?? '')}" /></label>
+      <label>Кнопка <input id="dy-phc" type="text" value="${escapeHtml(d.cta ?? 'Открыть')}" /></label>`;
+    bind('dy-pht', (el) => (d.screenTag = el.value));
+    bind('dy-phv', (el) => (d.screenValue = el.value));
+    bind('dy-phl', (el) => (d.screenLabel = el.value));
+    bind('dy-phc', (el) => (d.cta = el.value));
+  } else if (t === 'poll') {
+    const opts = Array.isArray(d.options) && d.options.length >= 2 ? d.options : [{ label: 'Вариант А', percent: 70 }, { label: 'Вариант Б', percent: 30 }];
+    box.innerHTML = `
+      <div class="dynamic-box-title">Опрос</div>
+      <label>Вопрос <input id="dy-plq" type="text" value="${escapeHtml(d.question ?? '')}" /></label>
+      <div class="row-2">
+        <input id="dy-pl1" type="text" value="${escapeHtml(opts[0].label)}" placeholder="Вариант 1" />
+        <input id="dy-pp1" type="number" min="0" max="100" value="${Number(opts[0].percent)}" />
+      </div>
+      <div class="row-2">
+        <input id="dy-pl2" type="text" value="${escapeHtml(opts[1].label)}" placeholder="Вариант 2" />
+        <input id="dy-pp2" type="number" min="0" max="100" value="${Number(opts[1].percent)}" />
+      </div>`;
+    bind('dy-plq', (el) => (d.question = el.value));
+    bind('dy-pl1', (el) => { d.options = opts; opts[0].label = el.value; });
+    bind('dy-pp1', (el) => { d.options = opts; opts[0].percent = Number(el.value) || 0; });
+    bind('dy-pl2', (el) => { d.options = opts; opts[1].label = el.value; });
+    bind('dy-pp2', (el) => { d.options = opts; opts[1].percent = Number(el.value) || 0; });
+  } else if (t === 'calendar') {
+    box.innerHTML = `
+      <div class="dynamic-box-title">Календарь недели</div>
+      <div class="row-2">
+        <label>Заголовок <input id="dy-clm" type="text" value="${escapeHtml(d.month ?? '')}" /></label>
+        <label>Серия <input id="dy-cls" type="text" value="${escapeHtml(d.streak ?? '')}" /></label>
+      </div>
+      <label>Активные дни (0=Пн..6=Вс, через ,) <input id="dy-cld" type="text" value="${escapeHtml((d.activeDays || [0,2,4,6]).join(', '))}" /></label>`;
+    bind('dy-clm', (el) => (d.month = el.value));
+    bind('dy-cls', (el) => (d.streak = el.value));
+    bind('dy-cld', (el) => (d.activeDays = el.value.split(',').map((x) => parseInt(x.trim(), 10)).filter((n) => n >= 0 && n <= 6)));
+  } else if (t === 'bars' || t === 'progress' || t === 'kpi-grid' || t === 'timeline' || t === 'funnel' || t === 'roadmap') {
+    const jsonVal = JSON.stringify(d, null, 2);
+    box.innerHTML = `
+      <div class="dynamic-box-title">Данные блока (${escapeHtml(TYPE_LABELS[t] || t)})</div>
+      <label>JSON параметры (применяются сразу)
+        <textarea id="dy-json" rows="5" style="font-family:var(--font-mono);font-size:10.5px;">${escapeHtml(jsonVal)}</textarea>
+      </label>`;
+    bind('dy-json', (el) => {
+      try {
+        const parsed = JSON.parse(el.value);
+        if (parsed && typeof parsed === 'object') scene.data = parsed;
+      } catch {}
+    });
   } else {
     box.innerHTML = '';
   }
@@ -1761,7 +2038,8 @@ async function mountFromParagraphs() {
     state.currentTime = 0.7;
     state.project.chatHistory.push({
       role: 'bot',
-      text: `Смонтировал видео ровно по ${data.scenes.length} абзацам (${data.totalDuration}с)! Весь текст сохранён в субтитрах 1-в-1.`,
+      text: `⚡ Strike AI смонтировал видео ровно по ${data.scenes.length} абзацам (${data.totalDuration}с)! Весь текст сохранён в субтитрах 1-в-1.`,
+      reasoning: data.reasoning || [],
       actions: data.actions,
       undoable: !state.paraOpenFromWizard,
     });
@@ -1790,16 +2068,181 @@ function renderChatHistory() {
         Array.isArray(m.actions) && m.actions.length
           ? `<div class="msg-actions">${m.actions.slice(0, 8).map((a) => `<span class="msg-action-pill">${escapeHtml(a)}</span>`).join('')}</div>`
           : '';
+      const reasonHtml =
+        Array.isArray(m.reasoning) && m.reasoning.length
+          ? `<div class="strike-reasoning-box"><div class="strike-reasoning-title">🧠 Почему выбраны эти карточки</div>${m.reasoning.slice(0, 6).map((r) => `<div class="strike-reason-line">• ${escapeHtml(r)}</div>`).join('')}</div>`
+          : '';
       const undoHtml =
         m.role === 'bot' && m.undoable && idx === state.project.chatHistory.length - 1
           ? `<button class="msg-undo" data-act="undo">↩ Отменить это изменение</button>`
           : '';
-      return `<div class="agent-msg ${m.role === 'user' ? 'user' : 'bot'}">${escapeHtml(m.text)}${actionsHtml}${undoHtml}</div>`;
+      return `<div class="agent-msg ${m.role === 'user' ? 'user' : 'bot'}">${escapeHtml(m.text)}${reasonHtml}${actionsHtml}${undoHtml}</div>`;
     })
     .join('');
 
   chat.querySelectorAll('.msg-undo').forEach((btn) => btn.addEventListener('click', undo));
   chat.scrollTop = chat.scrollHeight;
+  renderStrikeAiWorkspace();
+}
+
+const STRIKE_TEMPLATES = {
+  viral: `Миф: нужно 100 тысяч подписчиков, чтобы зарабатывать на роликах. На самом деле достаточно 100 живых людей.
+
+Обычный путь vs Система: хаотичные посты ведут к выгоранию, а чёткая система даёт стабильный рост.
+
+Ошибка №1 — ждать идеальный момент вместо первых тестов. Не пропускай больше двух дней подряд!
+
+Напишите в комментарии СТАРТ и сохраните это видео, чтобы не потерять план!`,
+  sales: `До и после: раньше заявки приходили случайно раз в месяц, а после запуска системы стал стабильный поток каждый день.
+
+Отзыв клиента: «За две недели мы выстроили понятный план и получили первые оплаты без рекламы!»
+
+Стоимость полного разбора 9 900 ₽, но сегодня действует скидка -70% — всего 2 990 ₽!
+
+Подпишись и забери шаблон прямо сейчас!`,
+  tech: `Как работает скрипт роста в Motion Studio? Сначала задаём ритм, затем запускаем цикл публикаций.
+
+const step = "1 ролик в 2 дня"; if (consistency) grow("+320%"); export default result;
+
+Около 74% результата даёт регулярная практика, а остальные 26% — теория и инструменты.
+
+Пройди 4 шага: идея, сценарий, монтаж и релиз. Сохрани и попробуй сегодня!`,
+};
+
+function renderStrikeAiWorkspace() {
+  const feed = $('strike-chat-feed');
+  const sb = $('strike-storyboard-grid');
+  if (!feed || !sb) return;
+
+  if ($('strike-project-title')) $('strike-project-title').textContent = state.project.projectName || state.project.slug;
+  if ($('strike-stats-pill')) $('strike-stats-pill').textContent = `${state.project.scenes.length} сцен · ${totalDuration().toFixed(1)}с`;
+  if ($('strike-sb-count')) $('strike-sb-count').textContent = String(state.project.scenes.length);
+  if ($('strike-video-type')) $('strike-video-type').value = state.project.videoType || 'explainer';
+
+  feed.innerHTML = (state.project.chatHistory || [])
+    .map((m, idx) => {
+      const reasonHtml =
+        Array.isArray(m.reasoning) && m.reasoning.length
+          ? `<div class="strike-reasoning-box"><div class="strike-reasoning-title">🧠 Ход мыслей Strike AI (${m.reasoning.length} сцен)</div>${m.reasoning.map((r) => `<div class="strike-reason-line">• ${escapeHtml(r)}</div>`).join('')}</div>`
+          : '';
+      const actionsHtml =
+        Array.isArray(m.actions) && m.actions.length
+          ? `<div class="msg-actions" style="margin-top:8px;">${m.actions.slice(0, 12).map((a) => `<span class="msg-action-pill">${escapeHtml(a)}</span>`).join('')}</div>`
+          : '';
+      const undoHtml =
+        m.role === 'bot' && m.undoable && idx === state.project.chatHistory.length - 1
+          ? `<button class="msg-undo" data-act="undo">↩ Отменить это изменение</button>`
+          : '';
+      return `<div class="strike-msg ${m.role === 'user' ? 'user' : 'bot'}">${escapeHtml(m.text)}${reasonHtml}${actionsHtml}${undoHtml}</div>`;
+    })
+    .join('');
+
+  feed.querySelectorAll('.msg-undo').forEach((btn) => btn.addEventListener('click', undo));
+  feed.scrollTop = feed.scrollHeight;
+
+  sb.innerHTML = (state.project.scenes || [])
+    .map(
+      (s, i) => `
+      <button type="button" class="sb-card" data-sbidx="${i}">
+        <div class="sb-card-top">
+          <span>#${String(i + 1).padStart(2, '0')}</span>
+          <span class="sb-card-type">${escapeHtml(TYPE_LABELS[s.type] || s.type)}</span>
+        </div>
+        <div class="sb-card-title">${escapeHtml(String(s.title || '').replace(/[\[\]]/g, ''))}</div>
+        <div class="sb-card-dur">${Number(s.duration || 3.5).toFixed(1)}s</div>
+      </button>`
+    )
+    .join('');
+
+  sb.querySelectorAll('.sb-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      const idx = Number(card.dataset.sbidx);
+      state.selectedSceneIdx = idx;
+      state.currentTime = getSceneStartTime(idx) + 0.7;
+      switchWorkspace('studio');
+    });
+  });
+}
+
+function switchWorkspace(target) {
+  if (target === 'strike') {
+    setPlaying(false);
+    if (!Array.isArray(state.project.scenes) || !state.project.scenes.length) {
+      state.project.scenes = createStarterScenes();
+    }
+    if (!Array.isArray(state.project.chatHistory) || !state.project.chatHistory.length) {
+      state.project.chatHistory = [{
+        role: 'bot',
+        text: '⚡ Добро пожаловать в большое окно Strike AI! Вставьте абзацы слева или выберите готовый шаблон — я прочитаю каждый абзац, объясню выбор карточки и соберу видео.',
+        actions: [],
+        reasoning: [],
+      }];
+    }
+    renderStrikeAiWorkspace();
+    showScreen('screen-strike-ai');
+  } else {
+    enterStudio();
+  }
+}
+
+async function runStrikeAiComposer() {
+  const txt = $('strike-input').value.trim();
+  if (!txt) {
+    toast('Вставьте абзацы или напишите запрос для Strike AI');
+    return;
+  }
+  const mode = $('strike-mode').value;
+  state.project.videoType = $('strike-video-type').value || state.project.videoType;
+
+  const btn = $('btn-strike-run');
+  btn.disabled = true;
+  btn.textContent = '⏳ Strike AI думает...';
+  try {
+    if (mode === 'lines') {
+      state.project.chatHistory.push({ role: 'user', text: txt });
+      const res = await fetch('/api/montage/paragraphs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: txt,
+          splitMode: 'lines',
+          wordsPerMin: 150,
+          videoType: state.project.videoType,
+          stylePreset: state.project.stylePreset,
+          aspect: state.project.aspect,
+          defaultStickman: state.project.defaultStickman,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Ошибка Strike AI');
+      pushUndo();
+      if (data.projectPatch) Object.assign(state.project, data.projectPatch);
+      state.project.scenes = data.scenes;
+      state.selectedSceneIdx = 0;
+      state.currentTime = 0.7;
+      state.project.chatHistory.push({
+        role: 'bot',
+        text: `⚡ Strike AI разобрал ${data.scenes.length} строк и собрал ролик (${data.totalDuration}с)!`,
+        reasoning: data.reasoning || [],
+        actions: data.actions || [],
+        undoable: true,
+      });
+      syncAllControls();
+      renderChatHistory();
+      renderScenesStrip();
+      loadSceneIntoEditor(0);
+      renderFrame();
+      await saveProject(true);
+    } else {
+      await sendToAgent(txt);
+    }
+    toast(`⚡ Готово: ${state.project.scenes.length} сцен!`);
+  } catch (err) {
+    toast(`Ошибка Strike AI: ${err.message}`, 3500);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ Запустить Strike AI';
+  }
 }
 
 async function sendToAgent(promptText) {
@@ -1844,6 +2287,7 @@ async function sendToAgent(promptText) {
     state.project.chatHistory.push({
       role: 'bot',
       text: data.message,
+      reasoning: data.reasoning || [],
       actions: data.actions || [],
       undoable: changed,
     });
@@ -2212,6 +2656,55 @@ $('btn-welcome-paragraphs').addEventListener('click', () => {
   state.project.projectName = 'Ролик по тексту';
   state.project.slug = `script-${Date.now().toString(36).slice(-4)}`;
   openParagraphsModal(true);
+});
+
+if ($('btn-welcome-strike')) {
+  $('btn-welcome-strike').addEventListener('click', () => {
+    state.project = makeEmptyProject();
+    state.project.projectName = 'Strike AI проект';
+    state.project.slug = `strike-${Date.now().toString(36).slice(-4)}`;
+    state.project.videoType = 'presenter';
+    const customPack = state.stickmanPacks.find((p) => !p.builtIn);
+    loadActiveStickmanPack(customPack ? customPack.id : 'default');
+    switchWorkspace('strike');
+  });
+}
+
+// Workspace tab switcher (Editor <-> Strike AI)
+document.querySelectorAll('.ws-tab').forEach((btn) => {
+  btn.addEventListener('click', () => switchWorkspace(btn.dataset.ws));
+});
+if ($('btn-expand-strike')) $('btn-expand-strike').addEventListener('click', () => switchWorkspace('strike'));
+if ($('btn-strike-home')) {
+  $('btn-strike-home').addEventListener('click', () => {
+    showScreen('screen-welcome');
+    loadProjects();
+  });
+}
+if ($('btn-strike-to-editor')) $('btn-strike-to-editor').addEventListener('click', () => switchWorkspace('studio'));
+if ($('btn-strike-play')) {
+  $('btn-strike-play').addEventListener('click', () => {
+    switchWorkspace('studio');
+    state.currentTime = 0;
+    setPlaying(true);
+  });
+}
+if ($('btn-strike-export')) $('btn-strike-export').addEventListener('click', openExportModal);
+if ($('btn-strike-undo')) $('btn-strike-undo').addEventListener('click', undo);
+if ($('btn-strike-clear')) {
+  $('btn-strike-clear').addEventListener('click', () => {
+    $('strike-input').value = '';
+  });
+}
+if ($('btn-strike-run')) $('btn-strike-run').addEventListener('click', runStrikeAiComposer);
+document.querySelectorAll('.strike-tpl-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.tpl;
+    if (STRIKE_TEMPLATES[key]) {
+      $('strike-input').value = STRIKE_TEMPLATES[key];
+      toast('Шаблон вставлен — нажмите «⚡ Запустить Strike AI»!');
+    }
+  });
 });
 
 $('btn-open-projects-dir').addEventListener('click', () => {

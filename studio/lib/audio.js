@@ -234,7 +234,18 @@ function generateProjectAudioWav(project, opts = {}) {
         addChime(bufL, bufR, t + 0.85, 0.11 * sfxVol);
       } else if (scene.type === 'chalkboard' || scene.stickmanAction === 'chalk') {
         addChalkScribble(bufL, bufR, t + 0.35, Math.min(2.1, Math.max(0.8, dur * 0.56)), 0.085 * sfxVol);
-      } else if (scene.type === 'metric' || scene.type === 'chart' || scene.type === 'gauge') {
+      } else if (scene.type === 'notification' || scene.type === 'alert') {
+        addChime(bufL, bufR, t + 0.16, 0.15 * sfxVol);
+      } else if (scene.type === 'checklist') {
+        [0, 1, 2, 3].forEach((k) => {
+          const st = t + 0.28 + k * 0.32;
+          if (st < t + dur - 0.3) addClick(bufL, bufR, st, 880 + k * 120, 0.09 * sfxVol);
+        });
+      } else if (scene.type === 'cta' || scene.type === 'podium' || scene.type === 'pricing') {
+        addChime(bufL, bufR, t + 0.45, 0.13 * sfxVol);
+      } else if (scene.type === 'vs' || scene.type === 'myth-fact' || scene.type === 'before-after') {
+        addWhoosh(bufL, bufR, t + 0.28, 0.2, 0.16 * sfxVol);
+      } else if (scene.type === 'metric' || scene.type === 'chart' || scene.type === 'gauge' || scene.type === 'bars' || scene.type === 'donut' || scene.type === 'kpi-grid') {
         addPop(bufL, bufR, t + 0.35, 620, 0.07 * sfxVol, 14);
       }
       t += dur;

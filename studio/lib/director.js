@@ -1,5 +1,7 @@
 'use strict';
 
+const { EXTRA_SCENE_TYPES, EXTRA_TYPE_LABELS, defaultExtraData } = require('./cards-meta');
+
 const SCENE_TYPES = [
   'hero',
   'card',
@@ -12,6 +14,7 @@ const SCENE_TYPES = [
   'diagram',
   'equation',
   'chalkboard',
+  ...EXTRA_SCENE_TYPES,
 ];
 
 const STICKMAN_ACTIONS = ['auto', 'talk', 'chalk', 'pointer', 'wave', 'think', 'celebrate'];
@@ -118,7 +121,9 @@ function defaultDataForType(type) {
     case 'card':
       return { rightLabel: '' };
     case 'hero':
+      return { showBar: true };
     default:
+      if (EXTRA_SCENE_TYPES.includes(type)) return defaultExtraData(type);
       return { showBar: true };
   }
 }
@@ -274,6 +279,29 @@ function detectAspectFromPrompt(text) {
 }
 
 function detectSceneTypeFromPrompt(text) {
+  if (/баттл|\bvs\b|против|сравнен/i.test(text)) return 'vs';
+  if (/до\s*[/и—-]\s*после|before.*after/i.test(text)) return 'before-after';
+  if (/миф|правда|заблужден|фейк/i.test(text)) return 'myth-fact';
+  if (/плюс[ыа].*минус|за\s+и\s+против|pros/i.test(text)) return 'pros-cons';
+  if (/цитат[аыу]|сказал|высказыван|quote/i.test(text)) return 'quote';
+  if (/таймлайн|хронолог|день\s*1.*день|timeline/i.test(text)) return 'timeline';
+  if (/дорожн[аяу]\s+карт|роудмап|roadmap|этап/i.test(text)) return 'roadmap';
+  if (/прогресс[\s-]*бар|полос[аы]\s+прогресс|progress/i.test(text)) return 'progress';
+  if (/кругов[аяу]\s+диаграмм|пончик|donut|pie/i.test(text)) return 'donut';
+  if (/столбц|столбчат|гистограмм|bars/i.test(text)) return 'bars';
+  if (/воронк|конверси|funnel/i.test(text)) return 'funnel';
+  if (/пьедестал|топ[\s-]*3|рейтинг|1\s+место|podium/i.test(text)) return 'podium';
+  if (/отзыв|зв[её]зд|оценк|rating|review/i.test(text)) return 'rating';
+  if (/цен[аыу]|тариф|скидк|рубл|оффер|прайс|pricing/i.test(text)) return 'pricing';
+  if (/ошибк|внимани|важн[оа]|предупрежд|опасн|alert|warning/i.test(text)) return 'alert';
+  if (/опрос|голосован|poll/i.test(text)) return 'poll';
+  if (/чек[\s-]*лист|галочк|checklist/i.test(text)) return 'checklist';
+  if (/пуш|уведомлен|notification|push/i.test(text)) return 'notification';
+  if (/kpi|дашборд|метрик[иа]\s*2|квадрат/i.test(text)) return 'kpi-grid';
+  if (/календар|расписан|недел|дни|calendar/i.test(text)) return 'calendar';
+  if (/код|скрипт|терминал|программ|code|js\b|python/i.test(text)) return 'code';
+  if (/смартфон|телефон|экран|phone|app/i.test(text)) return 'phone';
+  if (/призыв|подпис|жми|переходи|сохрани|cta/i.test(text)) return 'cta';
   if (/мел(?:ом|а)?|доск[аеуи]|нарисуй|рисует|chalk|whiteboard/i.test(text)) return 'chalkboard';
   if (/график|диаграмм[аы]\s*рост|chart|line/i.test(text)) return 'chart';
   if (/датчик|спидометр|шкал|gauge|процент/i.test(text)) return 'gauge';
@@ -1084,13 +1112,34 @@ const LLM_SYSTEM_PROMPT = `Ты — профессиональный моушн-
 9. "diagram" — схема с 3 ветками: data: { "rootTag": "ДЕНЬ 1", "rootTitle": "Витрина", "children": [{"tag":"КТО","title":"Ниша"},{"tag":"ОФФЕР","title":"Боль"},{"tag":"ВХОД","title":"Контакт"}], "activeChild": 1 }
 10. "equation" — формула A + B = C: data: { "leftTag": "Оплата", "leftValue": "Живые ₽", "rightTag": "Пруфы", "rightValue": "Кейсы", "resultTag": "ИТОГ", "resultValue": "Доверие" }
 11. "chalkboard" — школьная доска, где стикмен берёт мел, рисует схему и объясняет: data: { "sketch": "growth"|"bulb"|"rocket"|"steps"|"target"|"flow"|"heart"|"custom", "chalkColor": "#f8fafc", "accentChalk": "#7ef9b4", "note": "Короткая заметка мелом", "highlightText": "+320%" }
+12. "vs" — баттл двух подходов: data: { "leftTitle": "...", "leftSub": "...", "rightTitle": "...", "rightSub": "...", "winner": "left"|"right" }
+13. "before-after" — до/после: data: { "beforeLabel": "ДО", "beforeText": "...", "afterLabel": "ПОСЛЕ", "afterText": "..." }
+14. "quote" — цитата: data: { "quote": "...", "author": "...", "role": "..." }
+15. "timeline" — таймлайн (3–4 пункта): data: { "items": [{"tag":"ДЕНЬ 1","title":"..."}] }
+16. "progress" — прогресс-бары: data: { "bars": [{"label":"...","value":85}] }
+17. "donut" — круговая диаграмма: data: { "percent": 74, "centerLabel": "доля", "segments": [{"label":"...","value":74},{"label":"...","value":26}] }
+18. "bars" — столбчатый график: data: { "items": [{"label":"Пн","value":40}], "unit": "%" }
+19. "funnel" — воронка конверсии: data: { "stages": [{"label":"...","value":"10 000","ratio":1}] }
+20. "podium" — пьедестал топ-3: data: { "first": "...", "second": "...", "third": "..." }
+21. "pros-cons" — плюсы/минусы: data: { "pros": ["..."], "cons": ["..."] }
+22. "myth-fact" — миф/правда: data: { "myth": "...", "fact": "..." }
+23. "rating" — отзыв 5★: data: { "stars": 5, "reviewer": "...", "role": "...", "text": "..." }
+24. "pricing" — цена/оффер: data: { "oldPrice": "9 900 ₽", "newPrice": "2 990 ₽", "badge": "-70%", "features": ["..."] }
+25. "alert" — важно/ошибка: data: { "badge": "ОШИБКА №1", "tip": "..." }
+26. "poll" — опрос: data: { "question": "...", "options": [{"label":"...","percent":72},{"label":"...","percent":28}] }
+27. "checklist" — чек-лист ✓: data: { "items": ["..."] }
+28. "notification" — push-уведомление: data: { "app": "Motion Studio", "time": "сейчас", "head": "...", "body": "..." }
+29. "kpi-grid" — сетка 2x2 KPI: data: { "items": [{"label":"...","value":"+320%"}] }
+30. "calendar" — календарь недели: data: { "month": "ПЛАН НА НЕДЕЛЮ", "activeDays": [0,2,4,6], "streak": "4 выпуска" }
+31. "code" — код/терминал: data: { "file": "app.js", "lines": ["const x = 1;"] }
+32. "phone" — экран смартфона: data: { "screenTag": "LIVE", "screenValue": "+1 240", "screenLabel": "...", "cta": "Открыть" }
+33. "roadmap" — дорожная карта: data: { "steps": [{"num":"1","label":"..."}], "activeStep": 2 }
+34. "cta" — призыв к действию: data: { "badge": "ФИНАЛ", "button": "Подписаться →", "hint": "..." }
 
 Поля каждой сцены:
 - "stickmanAction": "auto" | "talk" | "chalk" | "pointer" | "wave" | "think" | "celebrate" (используй "chalk" для доски с мелом!)
-
-Поля каждой сцены:
 - "id": строка (уникальная)
-- "type": один из 10 типов выше
+- "type": один из 34 типов выше
 - "duration": число от 2.5 до 6.0 (секунд)
 - "kicker": короткий тег вверху справа (UPPERCASE, до 22 символов)
 - "pill": короткий тег внутри блока (до 24 символов)
@@ -1268,7 +1317,7 @@ async function runAgent({ prompt, currentProject, history, config }) {
     }
   }
 
-  // Zero-API exact paragraph montage if user pastes 2+ paragraphs separated by blank lines
+  // Zero-API Strike AI smart paragraph reasoning: reads every paragraph and picks the best card!
   const multiParas = String(prompt || '')
     .split(/\r?\n\s*\r?\n+/)
     .map((p) => p.replace(/\s+/g, ' ').trim())
@@ -1285,16 +1334,268 @@ async function runAgent({ prompt, currentProject, history, config }) {
     });
     return {
       ...mounted,
-      mode: 'local-paragraphs',
-      provider: 'local-director',
-      message: `Смонтировал видео ровно по ${mounted.scenes.length} абзацам (1 абзац = 1 сцена, текст в субтитрах сохранён 1-в-1)!`,
+      mode: 'strike-ai-paragraphs',
+      provider: 'strike-ai',
+      message: `⚡ Strike AI проанализировал ${mounted.scenes.length} абзацев и подобрал подходящую карточку для каждой сцены (${mounted.totalDuration}с)! Весь текст сохранён в субтитрах 1-в-1.`,
     };
   }
 
-  // Zero-API Smart Local Director
+  // Zero-API Strike AI Smart Director
   const edited = localEditIfCommand(prompt, currentProject);
-  if (edited) return edited;
-  return generateLocalStoryboard(prompt, currentProject);
+  if (edited) {
+    return { ...edited, provider: 'strike-ai', mode: 'strike-ai-edit' };
+  }
+  const built = generateLocalStoryboard(prompt, currentProject);
+  return {
+    ...built,
+    provider: 'strike-ai',
+    mode: 'strike-ai',
+    reasoning: built.scenes.map((s, i) => `Сцена ${i + 1}: выбрана карточка «${EXTRA_TYPE_LABELS[s.type] || s.type}» — ${stripBrackets(s.title)}`),
+    message: built.message.replace('встроенного режиссёра', 'Strike AI'),
+  };
+}
+
+/**
+ * Strike AI smart card selector for a paragraph.
+ * Returns { type, reason, data, pose, action }.
+ */
+function strikeAnalyzeParagraph(para, i, total, rawTitle, rawSub, prevType) {
+  const isFirst = i === 0;
+  const isLast = i === total - 1;
+  const localNum = parseRuNumber(para);
+  const low = para.toLowerCase();
+
+  const pick = (type, reason, data, pose = STICKMAN_POSES.explain, action = 'auto') => ({
+    type,
+    reason,
+    data,
+    pose,
+    action,
+  });
+
+  if (isFirst && total >= 2 && !/миф|ошибк|цена|код|опрос|отзыв/i.test(low)) {
+    return pick('hero', 'Открывающий абзац — нужен сильный хук-обложка для удержания внимания.', { showBar: true }, STICKMAN_POSES.greet, 'wave');
+  }
+  if (/миф|заблужден|фейк|думают,\s*что|на\s+самом\s+деле/i.test(low)) {
+    const parts = para.split(/(?:на\s+самом\s+деле|а\s+правда|правда:|но\s+реально)/i);
+    const cleanMyth = parts[0].replace(/^(?:миф:?|многие\s+думают,?\s*что)\s*/i, '').replace(/[.!?]+$/, '').trim();
+    const cleanFact = (parts[1] || rawSub || 'Реальная правда').replace(/[.!?]+$/, '').trim();
+    return pick('myth-fact', 'Обнаружено опровержение мифа — идеально подойдёт карточка «Миф / Правда».', {
+      myth: shortWords(cleanMyth, 8) || 'Популярный миф',
+      fact: shortWords(cleanFact, 7),
+    }, STICKMAN_POSES.pointRight, 'pointer');
+  }
+  if (/до\s+(?:этого|и\s+после)|было.*стало|до\s*[:—-].*после/i.test(low)) {
+    const m = para.match(/до[:—\s]+([^.;]+)[.;\s]+(?:а\s+)?(?:после|стало)[:—\s]+([^.;]+)/i);
+    return pick('before-after', 'Контраст «до / после» — наглядная карточка трансформации.', {
+      beforeLabel: 'ДО',
+      beforeText: m ? shortWords(m[1], 5) : 'Хаос и простой',
+      afterLabel: 'ПОСЛЕ',
+      afterText: m ? shortWords(m[2], 5) : shortWords(rawSub || rawTitle, 5),
+    }, STICKMAN_POSES.present, 'pointer');
+  }
+  if (/\bvs\b|против|или\s+же|сравним|кто\s+кого/i.test(low)) {
+    const headOnly = para.split(/[:—–]/)[0] || para;
+    const m = headOnly.match(/([^,.;]+?)\s+(?:vs|против|или)\s+([^,.;?!]+)/i);
+    return pick('vs', 'Прямое сравнение двух подходов — карточка баттла «VS».', {
+      leftTitle: m ? shortWords(m[1], 2) : 'Старый путь',
+      leftSub: 'Старый подход',
+      rightTitle: m ? shortWords(m[2].replace(/[:—–]+$/, ''), 2) : 'Система',
+      rightSub: 'Чёткий результат',
+      winner: 'right',
+    }, STICKMAN_POSES.pointRight, 'talk');
+  }
+  if (/плюс[ыа]|преимуществ|минус[ыа]|недостат/i.test(low)) {
+    return pick('pros-cons', 'Перечисление сильных и слабых сторон — карточка «Плюсы и Минусы».', defaultExtraData('pros-cons'), STICKMAN_POSES.explain, 'talk');
+  }
+  if (/ошибк|внимани|опасн|не\s+делай|ловушк|осторожн|предупрежд/i.test(low)) {
+    return pick('alert', 'Предупреждение / ошибка — карточка «Важно / Ошибка» с акцентом.', {
+      badge: 'ВАЖНО',
+      tip: shortWords(rawSub || para, 9),
+    }, STICKMAN_POSES.think, 'think');
+  }
+  if (/опрос|как\s+думаешь|что\s+выбер|голосуй|\?\s*$/.test(low) && i > 0 && i < total - 1) {
+    return pick('poll', 'Вопрос к аудитории — интерактивный виджет «Опрос».', {
+      question: shortWords(rawTitle, 7),
+      options: [
+        { label: 'Вариант А', percent: 72 },
+        { label: 'Вариант Б', percent: 28 },
+      ],
+    }, STICKMAN_POSES.think, 'talk');
+  }
+  if (/цена|стоимост|рубл|₽|\$|€|скидк|тариф|оффер|купи|бесплатн/i.test(low)) {
+    const nums = para.match(/\d[\d\s]*\s*(?:₽|руб|\$|€|%)/gi) || [];
+    return pick('pricing', 'Упомянута цена / оффер — продающая карточка «Цена / Оффер».', {
+      oldPrice: nums.length >= 2 ? nums[0].trim() : '9 900 ₽',
+      newPrice: nums.length >= 2 ? nums[1].trim() : (nums[0] ? nums[0].trim() : '2 990 ₽'),
+      badge: /скидк|-\d+%/i.test(low) ? (para.match(/-\d+%/)?.[0] || 'ОФФЕР') : 'ВЫГОДНО',
+      features: ['Разбор по шагам', 'Готовый результат', 'Поддержка'],
+    }, STICKMAN_POSES.present, 'pointer');
+  }
+  if (/отзыв|5\s*зв[её]зд|клиент\s+доволь|спасибо|рекоменд/i.test(low)) {
+    return pick('rating', 'Социальное доказательство / отзыв — карточка «Отзыв 5★».', {
+      stars: 5,
+      reviewer: 'Клиент',
+      role: 'Проверенный отзыв',
+      text: para.slice(0, 100),
+    }, STICKMAN_POSES.celebrate, 'celebrate');
+  }
+  if (/уведомлен|пришла\s+заявк|пришло\s+сообщ|директ|телеграм|push/i.test(low)) {
+    return pick('notification', 'Событие / новая заявка — всплывающее Push-уведомление.', {
+      app: 'Motion Studio',
+      time: 'сейчас',
+      head: shortWords(rawTitle, 4),
+      body: shortWords(rawSub || para, 10),
+    }, STICKMAN_POSES.pointRight, 'wave');
+  }
+  if (/(?:клиент|человек|подписчик|зритель|он|она)\s+пиш|«[^»]{8,}»|вопрос:/i.test(para)) {
+    const q = para.match(/«([^»]{4,110})»/) || para.match(/"([^"]{4,110})"/);
+    return pick('chat', 'Живая цитата / сообщение — карточка диалога.', {
+      avatar: 'TG',
+      sender: 'Живой клиент',
+      role: 'Подписчик',
+      time: 'Сейчас',
+      message: (q ? q[1] : para).slice(0, 110),
+      tag: 'Цитата',
+      status: 'Актуально',
+    }, STICKMAN_POSES.pointRight, 'pointer');
+  }
+  if (/код|скрипт|программ|терминал|api|функци|javascript|python|\bconst\b|\bdef\b/i.test(low)) {
+    return pick('code', 'Технический абзац / код — окно редактора «Код / Терминал».', {
+      file: /python|def\b/i.test(low) ? 'main.py' : 'app.js',
+      lines: para.split(/[.;]/).map((s) => s.trim()).filter(Boolean).slice(0, 4).map((l) => `// ${l.slice(0, 34)}`),
+    }, STICKMAN_POSES.explain, 'pointer');
+  }
+  if (/цитат[аыу]|сказал|мудрост|правило\s+успеха/i.test(low)) {
+    return pick('quote', 'Афоризм / сильная мысль — редакционная карточка «Цитата».', {
+      quote: para.slice(0, 120),
+      author: 'Главная мысль',
+      role: '',
+    }, STICKMAN_POSES.think, 'talk');
+  }
+  if (/воронк|охват.*заяв|просмотр.*покуп|конверси/i.test(low)) {
+    return pick('funnel', 'Описаны этапы конверсии — карточка «Воронка».', defaultExtraData('funnel'), STICKMAN_POSES.explain, 'pointer');
+  }
+  if (/пьедестал|топ[\s-]*3|три\s+главн|первое\s+место|рейтинг/i.test(low)) {
+    const items = para.split(/[,;]/).map((x) => shortWords(x.trim(), 2)).filter((x) => x.length > 1);
+    return pick('podium', 'Рейтинг / топ-3 — карточка «Пьедестал».', {
+      first: items[0] || 'Регулярность',
+      second: items[1] || 'Качество',
+      third: items[2] || 'Идея',
+    }, STICKMAN_POSES.celebrate, 'celebrate');
+  }
+  if (/день\s*\d|недел|месяц|этап|сначала.*потом.*затем|таймлайн/i.test(low)) {
+    return pick('timeline', 'Последовательность во времени — карточка «Таймлайн».', defaultExtraData('timeline'), STICKMAN_POSES.explain, 'pointer');
+  }
+  if (/календар|кажд(?:ый|ую)\s+день|раз[а]?\s+в\s+недел|ритм|график\s+выпуск/i.test(low)) {
+    return pick('calendar', 'Упомянут регулярный ритм — карточка «Календарь».', {
+      month: 'РИТМ НЕДЕЛИ',
+      activeDays: [0, 2, 4, 6],
+      streak: localNum ? localNum.full : '3–4×/нед',
+    }, STICKMAN_POSES.explain, 'pointer');
+  }
+  if (/смартфон|приложен|в\s+телефоне|экран|сторис|рилс/i.test(low) && prevType !== 'phone') {
+    return pick('phone', 'Контент про телефон / соцсети — мокап «Смартфон».', {
+      screenTag: 'LIVE',
+      screenValue: localNum ? localNum.full : '+1 240',
+      screenLabel: 'просмотров / реакций',
+      cta: 'Смотреть',
+    }, STICKMAN_POSES.pointRight, 'pointer');
+  }
+  if (/мел|доск|нарису|объясн|схем/i.test(low)) {
+    return pick('chalkboard', 'Объяснение концепции — стикмен берёт мел и рисует на доске!', {
+      sketch: /рост|плюс|%/i.test(low) ? 'growth' : /иде|мысл/i.test(low) ? 'bulb' : /шаг|план/i.test(low) ? 'steps' : 'flow',
+      chalkColor: '#f8fafc',
+      accentChalk: '#10f59b',
+      note: shortWords(rawSub || rawTitle, 5),
+      highlightText: localNum ? localNum.full : 'СХЕМА',
+    }, STICKMAN_POSES.pointRight, 'chalk');
+  }
+  if (/^[^=]+=[^=]+$/.test(para) || /\s\+\s.+\s=\s/.test(para)) {
+    const eq = para.match(/([^+=]+)\+([^=]+)=([^.!?\n]+)/);
+    return pick('equation', 'Формула / равенство — карточка «A + B = Итог».', eq ? {
+      leftTag: 'Шаг 1',
+      leftValue: shortWords(eq[1], 3),
+      rightTag: 'Шаг 2',
+      rightValue: shortWords(eq[2], 3),
+      resultTag: 'РЕЗУЛЬТАТ',
+      resultValue: shortWords(eq[3], 4),
+    } : defaultDataForType('equation'), STICKMAN_POSES.celebrate, 'celebrate');
+  }
+  if (/вместо\s+\S+|не\s+[^,]+,\s*а\s+/i.test(low)) {
+    const mSwitch =
+      para.match(/вместо\s+([^,—–\s]+)(?:\s+\S+)?\s+(?:нужен|нужна|нужны|лучше|выбирай|делай|бери|—|-)\s+([^,.!?]+)/i) ||
+      para.match(/вместо\s+([^,—–]+)[,—–]\s*(.+)/i) ||
+      para.match(/не\s+([^,—–]+),\s*а\s+([^,.!?]+)/i);
+    const lLbl = mSwitch ? shortWords(mSwitch[1], 2) : 'Было';
+    const rLbl = mSwitch ? shortWords(mSwitch[2], 2) : 'Стало';
+    return pick('toggle', 'Противопоставление «вместо X — Y» — анимированный переключатель.', {
+      leftLabel: lLbl.charAt(0).toUpperCase() + lLbl.slice(1),
+      rightLabel: rLbl.charAt(0).toUpperCase() + rLbl.slice(1),
+      activeRight: true,
+      badge: rLbl.charAt(0).toUpperCase() + rLbl.slice(1),
+      caption: shortWords(rawSub || para, 7),
+    }, STICKMAN_POSES.pointRight, 'pointer');
+  }
+  if (/(?:\d+[.)]\s+.*){2,}|во-первых|во-вторых|;\s+/.test(para)) {
+    const rawParts = para.includes(';') ? para.split(/\s*;\s*/) : para.match(/\d+[.)]\s+[^.;\n]+/g) || [];
+    const cleanParts = rawParts.map((x) => x.replace(/^\d+[.)]\s*/, '').trim()).filter((x) => x.length > 2);
+    if (cleanParts.length >= 3) {
+      return pick('checklist', 'Список из нескольких пунктов — анимированный «Чек-лист ✓».', {
+        items: cleanParts.slice(0, 4).map((x) => shortWords(x, 5)),
+      }, STICKMAN_POSES.explain, 'pointer');
+    }
+    return pick('steps', 'Пошаговая инструкция — карточка «Шаги 01–03».', defaultDataForType('steps'), STICKMAN_POSES.explain, 'pointer');
+  }
+  if (localNum && /%/.test(localNum.unit)) {
+    if (localNum.numeric <= 45 && !localNum.full.startsWith('+')) {
+      return pick('gauge', `Небольшой процент (${localNum.full}) — наглядный спидометр «Датчик %».`, {
+        percent: clamp(localNum.numeric, 0, 100, 17),
+        label: shortWords(rawTitle, 3),
+      }, STICKMAN_POSES.think, 'think');
+    }
+    if (localNum.numeric >= 55 && localNum.numeric <= 99 && !localNum.full.startsWith('+')) {
+      return pick('donut', `Доля ${localNum.full} — круговая диаграмма «Donut».`, {
+        percent: clamp(localNum.numeric, 5, 99, 74),
+        centerLabel: shortWords(rawTitle, 2),
+        segments: [
+          { label: 'Основное', value: clamp(localNum.numeric, 5, 99, 74) },
+          { label: 'Остальное', value: 100 - clamp(localNum.numeric, 5, 99, 74) },
+        ],
+      }, STICKMAN_POSES.present, 'pointer');
+    }
+    return pick('chart', `Сильный рост (${localNum.full}) — плавный график роста «Chart».`, {
+      badge: isLast ? 'Итог' : 'Динамика',
+      stat: localNum.full.startsWith('+') ? localNum.full : `+${localNum.full}`,
+      points: [12, 18, 28, 41, 58, 79, 100],
+    }, STICKMAN_POSES.waveUp, 'pointer');
+  }
+  if (localNum) {
+    return pick('metric', `Ключевая цифра (${localNum.full}) — крупный счётчик «Metric».`, {
+      value: localNum.value,
+      unit: localNum.unit || '',
+      numericTarget: localNum.numeric,
+    }, STICKMAN_POSES.present, 'pointer');
+  }
+  if (isLast && /подпис|сохрани|ставь\s+лайк|напиши|переходи|начни|попробуй|действуй/i.test(low)) {
+    return pick('cta', 'Финальный призыв к действию — карточка «CTA».', {
+      badge: 'ФИНАЛ',
+      button: /сохрани/i.test(low) ? 'Сохранить ✓' : /пиши/i.test(low) ? 'Написать →' : 'Подписаться →',
+      hint: shortWords(rawSub || rawTitle, 6),
+    }, STICKMAN_POSES.celebrate, 'celebrate');
+  }
+  if (isLast) {
+    return pick('cta', 'Финальная сцена — яркий экран «Призыв CTA».', {
+      badge: 'ИТОГ',
+      button: 'Подписаться →',
+      hint: shortWords(rawTitle, 6),
+    }, STICKMAN_POSES.celebrate, 'celebrate');
+  }
+
+  // Smart rotating variety for narrative paragraphs so no two consecutive scenes look identical
+  const varietyPool = ['progress', 'bars', 'kpi-grid', 'roadmap', 'diagram', 'card'];
+  const chosen = varietyPool.find((v) => v !== prevType) || 'card';
+  return pick(chosen, `Нарративный абзац — подобрана карточка «${EXTRA_TYPE_LABELS[chosen] || chosen}» для визуального разнообразия.`, defaultDataForType(chosen), STICKMAN_POSES.explain, chosen === 'diagram' ? 'pointer' : 'talk');
 }
 
 /**
@@ -1334,6 +1635,8 @@ function mountParagraphs(opts = {}) {
     STICKMAN_POSES.celebrate,
   ];
 
+  const reasoning = [];
+
   const scenes = limited.map((para, i) => {
     const words = para.split(/\s+/).filter(Boolean);
     const manualDur = Number(durOverrides[i]);
@@ -1363,125 +1666,20 @@ function mountParagraphs(opts = {}) {
     const isLast = i === limited.length - 1;
     const override = overrides[i] && SCENE_TYPES.includes(overrides[i]) ? overrides[i] : null;
 
-    let type = override || 'card';
-    let data = defaultDataForType(type);
+    let type = override;
+    let data = null;
     let pose = poseCycle[i % poseCycle.length];
+    let action = 'auto';
 
     if (!override) {
-      if (isFirst) {
-        type = 'hero';
-        data = { showBar: true };
-        pose = STICKMAN_POSES.greet;
-      } else if (/^[^=]+=[^=]+$/.test(para) || /\s\+\s.+\s=\s/.test(para)) {
-        type = 'equation';
-        const eq = para.match(/([^+=]+)\+([^=]+)=([^.!?\n]+)/);
-        data = eq
-          ? {
-              leftTag: 'Шаг 1',
-              leftValue: shortWords(eq[1], 3),
-              rightTag: 'Шаг 2',
-              rightValue: shortWords(eq[2], 3),
-              resultTag: 'РЕЗУЛЬТАТ',
-              resultValue: shortWords(eq[3], 4),
-            }
-          : defaultDataForType('equation');
-        pose = STICKMAN_POSES.celebrate;
-      } else if (/(?:клиент|человек|подписчик|зритель|он|она)\s+пиш|«[^»]{8,}»|сообщени|вопрос:/i.test(para)) {
-        type = 'chat';
-        const q = para.match(/«([^»]{4,110})»/) || para.match(/"([^"]{4,110})"/);
-        data = {
-          avatar: 'TG',
-          sender: 'Живой клиент',
-          role: 'Отклик из ленты',
-          time: 'Сейчас',
-          message: (q ? q[1] : para).slice(0, 110),
-          tag: 'Цитата',
-          status: 'Актуально',
-        };
-        pose = STICKMAN_POSES.pointRight;
-      } else if (/вместо\s+\S+|не\s+[^,]+,\s*а\s+/i.test(para)) {
-        type = 'toggle';
-        const mSwitch =
-          para.match(/вместо\s+([^,—–\s]+)(?:\s+\S+)?\s+(?:нужен|нужна|нужны|лучше|выбирай|делай|бери|—|-)\s+([^,.!?]+)/i) ||
-          para.match(/вместо\s+([^,—–]+)[,—–]\s*(.+)/i) ||
-          para.match(/не\s+([^,—–]+),\s*а\s+([^,.!?]+)/i);
-        const lLbl = mSwitch ? shortWords(mSwitch[1], 2) : 'Было';
-        const rLbl = mSwitch ? shortWords(mSwitch[2], 2) : 'Стало';
-        data = {
-          leftLabel: lLbl.charAt(0).toUpperCase() + lLbl.slice(1),
-          rightLabel: rLbl.charAt(0).toUpperCase() + rLbl.slice(1),
-          activeRight: true,
-          badge: rLbl.charAt(0).toUpperCase() + rLbl.slice(1),
-          caption: shortWords(rawSub || para, 7),
-        };
-        pose = STICKMAN_POSES.pointRight;
-      } else if (/(?:\d+[.)]\s+.*){2,}|во-первых|во-вторых|;\s+/.test(para) || para.split(/,\s+/).length >= 4) {
-        type = 'steps';
-        const rawParts = para.includes(';')
-          ? para.split(/\s*;\s*/)
-          : para.match(/\d+[.)]\s+[^.;\n]+/g) || rawSub.split(/,\s+/);
-        const cleanParts = rawParts.map((x) => x.replace(/^\d+[.)]\s*/, '').trim()).filter((x) => x.length > 2);
-        data = {
-          items: (cleanParts.length >= 2 ? cleanParts : [rawTitle, 'Внедрение', 'Результат']).slice(0, 3).map((x, k) => ({
-            num: `0${k + 1}`,
-            title: shortWords(x, 4),
-            desc: x.split(/\s+/).length > 4 ? shortWords(x.split(/\s+/).slice(4).join(' '), 5) : '',
-          })),
-          activeIndex: Math.min(1, Math.max(0, (cleanParts.length || 3) - 1)),
-        };
-        pose = STICKMAN_POSES.explain;
-      } else if (localNum && /%/.test(localNum.unit)) {
-        if (localNum.numeric <= 50 && !localNum.full.startsWith('+')) {
-          type = 'gauge';
-          data = { percent: clamp(localNum.numeric, 0, 100, 20), label: shortWords(rawTitle, 3) };
-          pose = STICKMAN_POSES.think;
-        } else {
-          type = 'chart';
-          data = {
-            badge: isLast ? 'Итог' : 'Динамика',
-            stat: localNum.full.startsWith('+') ? localNum.full : `+${localNum.full}`,
-            points: [12, 18, 28, 41, 58, 79, 100],
-          };
-          pose = STICKMAN_POSES.waveUp;
-        }
-      } else if (localNum) {
-        type = 'metric';
-        data = {
-          value: localNum.value,
-          unit: localNum.unit || '',
-          numericTarget: localNum.numeric,
-        };
-        pose = STICKMAN_POSES.present;
-      } else if (isLast) {
-        type = 'card';
-        data = { rightLabel: 'Вывод' };
-        pose = STICKMAN_POSES.celebrate;
-      } else if (prevType === 'card') {
-        type = 'diagram';
-        const parts = para.split(/,\s+|\s+[—–]\s+/).filter((x) => x.length > 2);
-        data = {
-          rootTag: `ПУНКТ ${String(i + 1).padStart(2, '0')}`,
-          rootTitle: shortWords(rawTitle, 3),
-          children: [
-            { tag: '01', title: shortWords(parts[0] || 'Фокус', 3) },
-            { tag: '02', title: shortWords(parts[1] || 'Действие', 3) },
-            { tag: '03', title: shortWords(parts[2] || 'Итог', 3) },
-          ],
-          activeChild: 1,
-        };
-        pose = STICKMAN_POSES.explain;
-      } else {
-        type = 'card';
-        data = { rightLabel: `Абзац ${i + 1}` };
-      }
-
-      // Avoid repeating identical non-card block back-to-back
-      if (type !== 'card' && type === prevType && !override) {
-        type = 'card';
-        data = { rightLabel: `Абзац ${i + 1}` };
-      }
+      const choice = strikeAnalyzeParagraph(para, i, limited.length, rawTitle, rawSub, prevType);
+      type = choice.type;
+      data = choice.data;
+      pose = choice.pose;
+      action = choice.action || 'auto';
+      reasoning.push(`Абзац ${i + 1} (${words.length} сл. · ${estDur}с) → «${EXTRA_TYPE_LABELS[type] || type}»: ${choice.reason}`);
     } else {
-      // Even when overridden, try populating smart numeric fields
+      data = defaultDataForType(type);
       if (type === 'gauge' && localNum) {
         data.percent = clamp(localNum.numeric, 0, 100, data.percent);
       } else if (type === 'chart' && localNum) {
@@ -1492,23 +1690,37 @@ function mountParagraphs(opts = {}) {
         data.numericTarget = localNum.numeric;
       } else if (type === 'chat') {
         data.message = para.slice(0, 110);
+      } else if (type === 'quote') {
+        data.quote = para.slice(0, 120);
       }
+      reasoning.push(`Абзац ${i + 1} → «${EXTRA_TYPE_LABELS[type] || type}» (выбрано вручную)`);
     }
 
     prevType = type;
+
+    if (type === 'cta') {
+      rawTitle = para.split(/(?<=[.!?])\s+/)[0].replace(/[.!?]+$/, '').trim();
+      if (rawTitle.split(/\s+/).length > 9) rawTitle = shortWords(rawTitle, 8);
+      if (data) data.hint = restSent ? shortWords(restSent, 7) : 'Сохрани, чтобы не потерять!';
+    } else if (type === 'myth-fact') {
+      rawTitle = 'Популярный миф vs правда';
+    } else if (type === 'vs' && data) {
+      rawTitle = `${data.leftTitle} vs ${data.rightTitle}`;
+    }
 
     return normalizeScene(
       {
         type,
         duration: estDur,
         kicker: isFirst ? 'СТАРТ' : isLast ? 'ФИНАЛ' : `АБЗАЦ ${String(i + 1).padStart(2, '0')}`,
-        pill: isFirst ? 'Главная мысль' : isLast ? 'Итог' : `Сцена ${i + 1}`,
+        pill: isFirst ? 'Главная мысль' : isLast ? 'Итог' : (EXTRA_TYPE_LABELS[type] || `Сцена ${i + 1}`),
         title: highlightKeyPhrase(rawTitle),
         subtitle: rawSub,
         narration: para, // EXACT verbatim paragraph!
         animation: i % 3 === 0 ? 'zoom-in' : i % 3 === 1 ? 'slide-up' : 'blur-pop',
         stickmanPose: pose,
         stickmanTalkPose: pose === STICKMAN_POSES.explain ? STICKMAN_POSES.pointRight : STICKMAN_POSES.explain,
+        stickmanAction: action,
         data,
       },
       i,
@@ -1541,7 +1753,8 @@ function mountParagraphs(opts = {}) {
   return {
     ok: true,
     scenes,
-    actions: scenes.map((s, i) => `${i + 1}. [${s.type} · ${s.duration}s] ${stripBrackets(s.title)}`),
+    reasoning,
+    actions: scenes.map((s, i) => `${i + 1}. [${EXTRA_TYPE_LABELS[s.type] || s.type} · ${s.duration}s] ${stripBrackets(s.title)}`),
     projectPatch: patch,
     totalDuration: Math.round(scenes.reduce((a, s) => a + s.duration, 0) * 10) / 10,
   };

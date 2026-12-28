@@ -22,6 +22,7 @@ fs.mkdirSync(PROJECTS_DIR, { recursive: true });
 fs.mkdirSync(CUSTOM_STICKMENS_DIR, { recursive: true });
 fs.mkdirSync(GLOBAL_ASSETS_DIR, { recursive: true });
 
+const APP_VERSION = '0.2.0';
 const PORT = Number(process.env.PORT || 3456);
 
 const MIME_TYPES = {
@@ -332,6 +333,8 @@ const server = http.createServer(async (req, res) => {
       const cfg = loadConfig();
       return sendJSON(res, 200, {
         ok: true,
+        version: APP_VERSION,
+        agentName: 'Strike AI',
         ffmpeg: ffmpegInfo,
         ai: publicConfig(cfg),
         rootDir: ROOT_DIR,

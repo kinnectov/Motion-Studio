@@ -1092,8 +1092,26 @@
       return;
     }
 
-    // Card-based layouts
-    drawCardFrame(ctx, x, y, w, h, rad, theme, type === 'toggle' || type === 'equation');
+    // Card-based layouts (glow frame for spotlight cards)
+    const glowTypes = ['toggle', 'equation', 'vs', 'myth-fact', 'pricing', 'cta', 'alert'];
+    drawCardFrame(ctx, x, y, w, h, rad, theme, glowTypes.includes(type));
+
+    // 23 New v0.2.0 Animated Card Renderers (studio/public/cards-extra.js)
+    if (global.CardsExtra && global.CardsExtra.EXTRA_TYPES && global.CardsExtra.EXTRA_TYPES.includes(type)) {
+      const handled = global.CardsExtra.drawExtraBlock(ctx, box, scene, localTime, duration, theme, u, {
+        rr,
+        drawPill,
+        drawRichText,
+        wrapPlainLines,
+        clamp01,
+        easeOutCubic,
+        easeOutQuint,
+        easeOutBack,
+        FONT_DISPLAY,
+        FONT_MONO,
+      });
+      if (handled) return;
+    }
 
     const innerX = x + pad;
     const innerY = y + pad;
@@ -1913,14 +1931,19 @@
           block: { x: padX, y: blockY, w: W - padX * 2, h: blockH },
           stickman: {
             x: Math.round(W * 0.20),
-            y: isBoard ? Math.round(H * 0.545) : Math.round(H * 0.56),
+            y: isBoard ? Math.round(H * 0.555) : Math.round(H * 0.58),
             w: Math.round(W * 0.60),
-            h: isBoard ? Math.round(H * 0.265) : Math.round(H * 0.255),
+            h: isBoard ? Math.round(H * 0.255) : Math.round(H * 0.24),
           },
         };
       }
 
-      const isTall = sceneType === 'steps' || sceneType === 'chart' || sceneType === 'gauge' || sceneType === 'toggle' || sceneType === 'diagram' || sceneType === 'equation';
+      const isTall = [
+        'steps', 'chart', 'gauge', 'toggle', 'diagram', 'equation',
+        'vs', 'before-after', 'timeline', 'progress', 'donut', 'bars',
+        'funnel', 'podium', 'pros-cons', 'myth-fact', 'rating', 'pricing',
+        'poll', 'checklist', 'kpi-grid', 'code', 'phone', 'roadmap', 'cta',
+      ].includes(sceneType);
       const blockH = isTall ? Math.round(H * 0.44) : Math.round(H * 0.35);
       const blockY =
         sceneType === 'hero'

@@ -837,10 +837,10 @@
     const a = scene?.stickmanAction || 'auto';
     if (a !== 'auto') return a;
     if (scene?.type === 'chalkboard') return 'chalk';
-    if (scene?.type === 'hero') return 'wave';
-    if (scene?.type === 'gauge') return 'think';
-    if (scene?.type === 'chart' || scene?.type === 'metric' || scene?.type === 'diagram') return 'pointer';
-    if (scene?.type === 'equation') return 'celebrate';
+    if (scene?.type === 'hero' || scene?.type === 'notification') return 'wave';
+    if (scene?.type === 'gauge' || scene?.type === 'alert' || scene?.type === 'poll' || scene?.type === 'myth-fact') return 'think';
+    if (['chart', 'metric', 'diagram', 'vs', 'before-after', 'timeline', 'progress', 'donut', 'bars', 'funnel', 'checklist', 'kpi-grid', 'calendar', 'code', 'phone', 'roadmap', 'pricing'].includes(scene?.type)) return 'pointer';
+    if (['equation', 'podium', 'rating', 'cta'].includes(scene?.type)) return 'celebrate';
     return 'talk';
   }
 
@@ -927,22 +927,49 @@
 
     // Fit 400x500 virtual rig inside rect
     const baseScale = Math.min(rect.w / 400, rect.h / 500) * 0.96;
-    let rigCenterX = rect.x + rect.w / 2;
+    const homeCenterX = rect.x + rect.w / 2;
+    let rigCenterX = homeCenterX;
     const rigCenterY = rect.y + rect.h / 2;
 
-    // Stickman walks/leans sideways along the chalkboard while drawing!
+    // Grounded weight shift while leaning/walking to draw on chalkboard
     let targetWorldHand = null;
     if (action === 'chalk' && chalkInfo && chalkInfo.isDrawing && chalkInfo.tipCanvasX != null) {
-      const desiredOffset = clamp((chalkInfo.tipCanvasX - rigCenterX) * 0.52, -rect.w * 0.34, rect.w * 0.34);
-      rigCenterX += desiredOffset;
+      const boardOffset = clamp((chalkInfo.tipCanvasX - homeCenterX) * 0.46, -rect.w * 0.30, rect.w * 0.30);
+      rigCenterX += boardOffset;
       targetWorldHand = [chalkInfo.tipCanvasX, chalkInfo.tipCanvasY];
     }
 
-    // Dynamic jump / bounce / breathing
-    const jumpY = action === 'celebrate' ? -Math.abs(Math.sin(globalTime * 7.2)) * 22 : 0;
-    const breathY = Math.sin(globalTime * 2.8) * 3.5;
-    const speakBob = -lvl * 8 * Math.abs(Math.sin(globalTime * 11.5));
-    const swayX = Math.sin(globalTime * 1.9) * 5.5 + lvl * Math.sin(globalTime * 5.5) * 3.5;
+    // Fixed Stickman Physics: anticipation crouch -> parabolic jump -> damped landing squash!
+    let jumpY = 0;
+    let squashX = 1;
+    let squashY = 1;
+    if (action === 'celebrate') {
+      const cycle = (globalTime * 1.45) % 1;
+      if (cycle < 0.14) {
+        const c = Math.sin((cycle / 0.14) * Math.PI);
+        jumpY = c * 10;
+        squashX = 1 + c * 0.08;
+        squashY = 1 - c * 0.08;
+      } else if (cycle < 0.72) {
+        const u = (cycle - 0.14) / 0.58;
+        const arc = 4 * u * (1 - u);
+        jumpY = -arc * 24;
+        squashX = 1 - arc * 0.04;
+        squashY = 1 + arc * 0.05;
+      } else {
+        const u = (cycle - 0.72) / 0.28;
+        const damp = Math.exp(-u * 6.5) * Math.sin(u * Math.PI * 2);
+        jumpY = Math.max(0, damp * 6);
+        squashX = 1 + Math.max(0, damp) * 0.11;
+        squashY = 1 - Math.max(0, damp) * 0.11;
+      }
+    }
+
+    const breathY = Math.sin(globalTime * 2.6) * 3.2;
+    const speakBob = -lvl * 7 * Math.abs(Math.sin(globalTime * 11.2));
+    const swayX = Math.sin(globalTime * 1.8) * 5.0 + lvl * Math.sin(globalTime * 5.2) * 3.2;
+    const dynSway = -swayX * 0.45 - Math.cos(globalTime * 1.8) * 2.2 - (action === 'celebrate' ? jumpY * 0.08 : 0);
+    const groundY = 456;
 
     ctx.save();
     // Backdrop stage glow (ensures pale stickmen pop sharply on BOTH dark & light presets!)
@@ -968,46 +995,63 @@
       ctx.fillRect(gcx - rect.w * 0.8, gcy - rect.h * 0.8, rect.w * 1.6, rect.h * 1.6);
     }
 
-    // Ground ellipse shadow (shrinks slightly when jumping!)
-    const shScale = action === 'celebrate' ? 0.78 + 0.22 * (1 + jumpY / 22) : 1;
-    ctx.fillStyle = theme.isLight ? 'rgba(0,0,0,0.22)' : 'rgba(0,0,0,0.38)';
+    // Ground ellipse shadow anchored at exact foot contact plane
+    const footWorldY = Math.min(rect.y + rect.h * 0.96, rigCenterY + (groundY - 250) * baseScale + 12 * baseScale);
+    const airFactor = action === 'celebrate' ? clamp(1 + jumpY / 58, 0.55, 1.1) : 1;
+    ctx.fillStyle = theme.isLight ? 'rgba(0,0,0,0.22)' : 'rgba(0,0,0,0.40)';
     ctx.beginPath();
-    ctx.ellipse(gcx, rect.y + rect.h * 0.94, rect.w * 0.22 * shScale, rect.h * 0.025 * shScale, 0, 0, Math.PI * 2);
+    ctx.ellipse(gcx, footWorldY, rect.w * 0.21 * airFactor, rect.h * 0.023 * airFactor, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Enter virtual 400x500 coordinate space
-    ctx.translate(rigCenterX, rigCenterY);
-    ctx.scale(baseScale * clamp(entry, 0.05, 1.12), baseScale * clamp(entry, 0.05, 1.12));
-    ctx.translate(-200, -250);
+    // Pivot from foot contact plane so planted feet NEVER sink or float!
+    const pivotScale = baseScale * clamp(entry, 0.05, 1.12);
+    ctx.translate(rigCenterX, footWorldY);
+    ctx.scale(pivotScale * squashX, pivotScale * squashY);
+    ctx.translate(-200, -(groundY + 12));
 
     if (cfg.glow) {
       ctx.shadowColor = cfg.accentColor;
       ctx.shadowBlur = 14;
     }
 
-    // Convert world chalk target back into virtual 400x500 rig coords
+    // Convert world target back into virtual 400x500 rig coords
     const toLocal = (wx, wy) => [
-      (wx - rigCenterX) / (baseScale || 1) + 200,
-      (wy - rigCenterY) / (baseScale || 1) + 250,
+      (wx - rigCenterX) / ((pivotScale * squashX) || 1) + 200,
+      (wy - footWorldY) / ((pivotScale * squashY) || 1) + (groundY + 12),
     ];
 
-    const hip = [200 + swayX * 0.7, 290 + breathY * 0.5 + jumpY];
-    const shoulder = [200 + swayX, 152 + breathY + speakBob + jumpY];
-    const headBaseY = 96 + breathY * 1.1 + speakBob * 1.15 + jumpY;
-    const hx = 200 + swayX * 1.15;
+    const hipY = clamp(290 + breathY * 0.45 + jumpY, 240, 326);
+    const hip = [200 + swayX * 0.62, hipY];
+    const shoulder = [200 + swayX, hipY - 134 + breathY * 0.45 + speakBob];
+    const headBaseY = shoulder[1] - 58 + speakBob * 0.2;
+    const hx = shoulder[0] + swayX * 0.2;
     const hy = headBaseY;
     const hr = 42;
     const headTilt =
       action === 'think'
         ? 0.09 + Math.sin(globalTime * 1.8) * 0.03
-        : Math.sin(globalTime * 2.1) * 0.03 + lvl * Math.sin(globalTime * 9.5) * 0.055;
+        : action === 'chalk'
+        ? 0.04 + Math.sin(globalTime * 2.6) * 0.02
+        : Math.sin(globalTime * 2.1) * 0.026 + lvl * Math.sin(globalTime * 9.0) * 0.048;
 
-    // Slight step shift for legs while walking toward chalk tip
-    const walkPhase = action === 'chalk' && chalkInfo?.isDrawing ? Math.sin(globalTime * 12) * 10 : 0;
-    const lFoot = [154 + walkPhase * 0.3, 456 + Math.max(0, walkPhase * 0.3) + jumpY * 0.6];
-    const rFoot = [246 - walkPhase * 0.3, 456 + Math.max(0, -walkPhase * 0.3) + jumpY * 0.6];
-    const lKnee = [hip[0] - 26 + walkPhase * 0.5, 372 + jumpY * 0.8];
-    const rKnee = [hip[0] + 26 - walkPhase * 0.5, 372 + jumpY * 0.8];
+    // Analytical 2-bone LEG IK: feet locked onto groundY with zero stretching!
+    const thighLen = 88;
+    const shinLen = 88;
+    const walking = action === 'chalk' && chalkInfo?.isDrawing;
+    const stepWave = walking ? Math.sin(globalTime * 10.5) : 0;
+    const lLift = walking ? Math.max(0, stepWave) * 14 : 0;
+    const rLift = walking ? Math.max(0, -stepWave) * 14 : 0;
+    const footAirY = action === 'celebrate' && jumpY < -2 ? jumpY * 0.72 : 0;
+
+    const lFootTarget = [156 + (walking ? stepWave * 10 : 0), groundY - lLift + footAirY];
+    const rFootTarget = [244 - (walking ? stepWave * 10 : 0), groundY - rLift + footAirY];
+
+    const lLegIK = solveIK2Bone(hip, lFootTarget, thighLen, shinLen, -1);
+    const rLegIK = solveIK2Bone(hip, rFootTarget, thighLen, shinLen, 1);
+    const lKnee = lLegIK.elbow;
+    const lFoot = lLegIK.wrist;
+    const rKnee = rLegIK.elbow;
+    const rFoot = rLegIK.wrist;
 
     // Arms targets (IK-driven!)
     const armLen1 = 72;
@@ -1189,7 +1233,20 @@
     ctx.stroke();
 
     drawAnimatedFace(ctx, cfg, hx, hy, hr, speechInfo, globalTime, action);
-    drawAccessoryLite(ctx, cfg, hx, hy, hr, shoulder[1]);
+    if (cfg.expression === 'happy' || action === 'celebrate') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.32)';
+      ctx.beginPath();
+      ctx.ellipse(hx - hr * 0.52, hy + hr * 0.16, 8, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(hx + hr * 0.52, hy + hr * 0.16, 8, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (global.StickmanGen && global.StickmanGen.drawAccessory) {
+      global.StickmanGen.drawAccessory(ctx, cfg, hx, hy, hr, shoulder[1], dynSway);
+    } else {
+      drawAccessoryLite(ctx, cfg, hx, hy, hr, shoulder[1]);
+    }
     ctx.restore();
 
     // Animated sound-wave arcs while actively talking!
