@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Motion Studio v0.2.0</title>
+  <title>Motion Studio v1.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <!-- SCREEN 1: WELCOME -->
@@ -17,8 +17,8 @@
         <div class="brand-row">
           <div class="brand-logo">M</div>
           <div>
-            <div class="brand-name">MOTION STUDIO <span class="version-pill">v0.2.0</span></div>
-            <div class="brand-sub">AI-студия моушн-роликов · 34 карточки</div>
+            <div class="brand-name">MOTION STUDIO <span class="version-pill">v1.1</span></div>
+            <div class="brand-sub">AI-студия моушн-роликов · 34 карточки · фото → стикмен</div>
           </div>
         </div>
         <div class="welcome-status">
@@ -30,7 +30,7 @@
 
       <div class="welcome-hero">
         <div class="hero-copy">
-          <span class="brand-badge">v0.2.0 · STRIKE AI · 34 КАРТОЧКИ · MP4 H.264</span>
+          <span class="brand-badge">v1.1 · STRIKE AI · ФОТО → СТИКМЕН · 34 КАРТОЧКИ</span>
           <h1>Создавайте вирусные видео с <span class="strike-accent">Strike AI</span></h1>
           <p class="subtitle">
             Встроенный умный агент читает ваши абзацы и подбирает лучшую из 34 анимированных карточек (VS, До/После, Миф/Правда, Графики, Код, Оффер, CTA). Живые стикмены с новой одеждой, исправленной физикой и экспорт в MP4.
@@ -248,6 +248,7 @@
           <div class="agent-tools-row">
             <button type="button" id="btn-open-paragraphs" class="btn-secondary btn-sm" style="flex:1;">📝 По абзацам</button>
             <button type="button" id="btn-open-stickman-gen-left" class="btn-secondary btn-sm" style="flex:1;">✨ Стикмен</button>
+            <button type="button" id="btn-open-photo-stickman-left" class="btn-secondary btn-sm" title="Создать стикмена из фото в полный рост">📸</button>
           </div>
           <textarea id="agent-prompt" rows="3" placeholder="Опишите видео, вставьте абзацы или команду правки... (Enter — отправить)"></textarea>
           <button id="btn-agent-generate" class="btn-primary btn-full">✨ Отправить агенту</button>
@@ -702,7 +703,7 @@
         <button id="btn-strike-home" class="btn-ghost btn-sm">← Проекты</button>
         <span class="topbar-divider"></span>
         <span class="studio-title" id="strike-project-title">test-video</span>
-        <span class="version-pill">v0.2.0</span>
+        <span class="version-pill">v1.1</span>
         <div class="workspace-switcher" role="tablist">
           <button type="button" class="ws-tab" data-ws="studio">🎬 Редактор</button>
           <button type="button" class="ws-tab active" data-ws="strike">⚡ Strike AI</button>
@@ -896,10 +897,16 @@
   <div id="modal-stickman-gen" class="modal hidden">
     <div class="modal-card modal-xl">
       <div class="modal-head">
-        <h3>Генератор своего стикмена (8 поз PNG)</h3>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <h3>Генератор стикмена</h3>
+          <div class="workspace-switcher" id="smgen-mode-tabs">
+            <button type="button" class="ws-tab active" data-smtab="builder">🎨 Конструктор</button>
+            <button type="button" class="ws-tab" data-smtab="photo">📸 Из фото (в полный рост)</button>
+          </div>
+        </div>
         <button class="btn-ghost btn-sm" data-close="modal-stickman-gen">✕</button>
       </div>
-      <div class="smgen-grid">
+      <div id="smgen-pane-builder" class="smgen-grid">
         <div class="smgen-preview-col">
           <div class="smgen-stage" id="smgen-stage">
             <canvas id="smgen-main-canvas" width="400" height="500"></canvas>
@@ -1000,6 +1007,89 @@
           <div class="modal-foot">
             <button type="button" class="btn-secondary" data-close="modal-stickman-gen">Отмена</button>
             <button type="button" id="btn-smgen-save" class="btn-primary">✨ Сгенерировать 8 поз и выбрать</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PHOTO-TO-STICKMAN TAB (PROPORTIONAL, NOT SKINNY, ANIMATED ARMS & MOUTH!) -->
+      <div id="smgen-pane-photo" class="smgen-grid hidden">
+        <div class="smgen-preview-col">
+          <div class="smgen-stage" id="pg-stage">
+            <canvas id="pg-anim-canvas" width="400" height="500"></canvas>
+          </div>
+          <div class="smgen-bg-toggle">
+            <button type="button" class="btn-secondary btn-sm" id="btn-pg-anim-toggle">⏸ Пауза анимации</button>
+            <button type="button" class="btn-secondary btn-sm" id="btn-pg-bg-toggle">Фон: тёмный</button>
+          </div>
+          <div id="pg-stats-box" class="modal-note" style="font-family:var(--font-mono);font-size:10.5px;">
+            Загрузите фото человека в полный рост — студия измерит реальное телосложение, подберёт цвета одежды и оживит руки и рот.
+          </div>
+          <div class="pg-source-row">
+            <div class="pg-mini-thumb">
+              <span class="muted-text">Вырезанное фото</span>
+              <img id="pg-body-thumb" alt="cutout" class="hidden" />
+            </div>
+            <div class="pg-mini-thumb">
+              <span class="muted-text">Лицо для рта</span>
+              <img id="pg-head-thumb" alt="head" class="hidden" />
+            </div>
+          </div>
+        </div>
+
+        <div class="smgen-controls-col editor-form">
+          <label class="photo-drop-zone" id="pg-drop-zone">
+            <input id="pg-file-input" type="file" accept=".png,.jpg,.jpeg,.webp" hidden />
+            <strong style="font-size:13px;">📸 Перетащите фото в полный рост или нажмите</strong>
+            <small class="muted-text">Лучше всего на однотонном фоне (PNG/JPG/WEBP). Обработка локально в браузере!</small>
+          </label>
+
+          <label>Имя персонажа
+            <input id="pg-name" type="text" value="Мой персонаж" placeholder="Например: Босс из фото" />
+          </label>
+
+          <div class="row-2">
+            <label>Стиль персонажа
+              <select id="pg-render-mode">
+                <option value="photo-vector" selected>Объёмный стикмен по фото</option>
+                <option value="photo-cutout">Фото-кукла (всё фото целиком)</option>
+              </select>
+            </label>
+            <label class="switch-row" style="margin-top:18px;">
+              <input id="pg-use-photo-head" type="checkbox" checked />
+              <span>Настоящее лицо с фото</span>
+            </label>
+          </div>
+
+          <div class="row-2">
+            <label>Плотность тела: <strong id="pg-vol-lbl">1.00×</strong>
+              <input id="pg-volume" type="range" min="0.7" max="2.0" step="0.05" value="1.0" />
+            </label>
+            <label>Высота рта: <strong id="pg-mouth-lbl">73%</strong>
+              <input id="pg-mouth-y" type="range" min="0.50" max="0.86" step="0.01" value="0.73" />
+            </label>
+          </div>
+
+          <div class="row-2">
+            <label>Удаление фона: <strong id="pg-thresh-lbl">24</strong>
+              <input id="pg-bg-thresh" type="range" min="6" max="95" step="2" value="24" />
+            </label>
+            <label class="switch-row" style="margin-top:18px;">
+              <input id="pg-remove-bg" type="checkbox" checked />
+              <span>Вырезать фон авто</span>
+            </label>
+          </div>
+
+          <div class="pg-colors-grid">
+            <label>Кожа <input id="pg-skin" type="color" value="#f1c2a2" /></label>
+            <label>Верх <input id="pg-top" type="color" value="#3b82f6" /></label>
+            <label>Штаны <input id="pg-pants" type="color" value="#1e293b" /></label>
+            <label>Обувь <input id="pg-shoes" type="color" value="#f8fafc" /></label>
+            <label>Волосы <input id="pg-hair" type="color" value="#27272a" /></label>
+          </div>
+
+          <div class="modal-foot">
+            <button type="button" class="btn-secondary" data-close="modal-stickman-gen">Отмена</button>
+            <button type="button" id="btn-pg-save" class="btn-primary" disabled>✨ Создать стикмена из фото и выбрать</button>
           </div>
         </div>
       </div>
@@ -1152,10 +1242,11 @@
   <audio id="audio-vo-player" preload="auto"></audio>
   <audio id="audio-sfx-player" preload="auto"></audio>
 
-  <script src="stickman-gen.js?v=11"></script>
-  <script src="live-stickman.js?v=11"></script>
-  <script src="cards-extra.js?v=11"></script>
-  <script src="engine.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="photo-puppet.js?v=13"></script>
+  <script src="stickman-gen.js?v=13"></script>
+  <script src="live-stickman.js?v=13"></script>
+  <script src="cards-extra.js?v=13"></script>
+  <script src="engine.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

@@ -2367,7 +2367,8 @@
           theme,
           speechInfo,
           chalkInfo,
-          layout.block
+          layout.block,
+          opts.stickmanAssets || null
         );
       } else {
         drawStickmanPresenter(ctx, layout.stickman, scene, localTime, clampedT, stickmanImages, theme);

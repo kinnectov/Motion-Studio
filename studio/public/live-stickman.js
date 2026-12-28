@@ -905,7 +905,7 @@
    * Main animated stickman renderer with 2-bone IK, breathing, blink, audio-reactive lip-sync,
    * chalk drawing hand-tracking, pointer baton, waving, thinking, and celebrating!
    */
-  function drawLiveStickman(ctx, rect, scene, localTime, globalTime, duration, rawCfg, theme, speechInfo, chalkInfo, blockBox) {
+  function drawLiveStickman(ctx, rect, scene, localTime, globalTime, duration, rawCfg, theme, speechInfo, chalkInfo, blockBox, stickmanAssets = null) {
     const cfg = {
       bodyColor: rawCfg?.bodyColor || '#f4f6ff',
       accentColor: rawCfg?.accentColor || '#6366f1',
@@ -913,11 +913,20 @@
       thickness: rawCfg?.thickness || 'normal',
       headStyle: rawCfg?.headStyle || 'solid',
       expression: rawCfg?.expression || 'smile',
-      outfit: rawCfg?.outfit || (theme?.isNewYear ? 'santa' : 'none'),
+      outfit: rawCfg?.isPhotoStickman ? 'none' : (rawCfg?.outfit || (theme?.isNewYear ? 'santa' : 'none')),
       outfitColor: rawCfg?.outfitColor || '#3b82f6',
-      accessory: rawCfg?.accessory && rawCfg.accessory !== 'none' ? rawCfg.accessory : (theme?.isNewYear ? 'santa-hat' : 'none'),
+      accessory: rawCfg?.isPhotoStickman ? 'none' : (rawCfg?.accessory && rawCfg.accessory !== 'none' ? rawCfg.accessory : (theme?.isNewYear ? 'santa-hat' : 'none')),
       shoes: rawCfg?.shoes !== false,
       glow: Boolean(rawCfg?.glow),
+      isPhotoStickman: Boolean(rawCfg?.isPhotoStickman),
+      renderMode: rawCfg?.renderMode || 'photo-vector',
+      usePhotoHead: rawCfg?.usePhotoHead !== false,
+      skinColor: rawCfg?.skinColor || rawCfg?.bodyColor || '#f1c2a2',
+      hairColor: rawCfg?.hairColor || '#27272a',
+      pantsColor: rawCfg?.pantsColor || '#1e293b',
+      shoeColor: rawCfg?.shoeColor || '#f8fafc',
+      mouthYFrac: rawCfg?.mouthYFrac ?? 0.73,
+      bodyBuild: rawCfg?.bodyBuild || null,
     };
 
     const action = resolveStickmanAction(scene);
@@ -1146,6 +1155,60 @@
     const lArmPts = [shoulder, lIK.elbow, lIK.wrist];
     const rArmPts = [shoulder, rIK.elbow, rIK.wrist];
     const spinePts = [[hx, hy + hr - 2], shoulder, hip];
+
+    // PHOTO-BASED PROPORTIONAL STICKMAN OR CUTOUT PUPPET!
+    if (cfg.isPhotoStickman && global.PhotoPuppet) {
+      const blinkCycle = (globalTime + 0.7) % 3.2;
+      const isBlinking = blinkCycle > 3.06;
+      const lookX = action === 'chalk' ? 2.2 : action === 'pointer' ? Math.sin(globalTime * 1.4) * 2 : Math.sin(globalTime * 1.1) * 1.4;
+      const lookY = action === 'chalk' ? -2.4 : action === 'pointer' ? -1.8 : 0;
+      const drawPropsFn = (lw, rw) => {
+        if (showChalk) {
+          drawChalkStickProp(ctx, rw[0], rw[1], chalkInfo?.activeColor || '#f8fafc', targetWorldHand ? -0.25 : -0.65);
+        } else if (pointerHand === 'left') {
+          drawPointerStickProp(ctx, lw[0], lw[1], pointerAngle, cfg.accentColor);
+        } else if (pointerHand === 'right') {
+          drawPointerStickProp(ctx, rw[0], rw[1], pointerAngle, cfg.accentColor);
+        }
+      };
+      const photoOpts = {
+        speechLevel: speechInfo?.level || 0,
+        vowelPhase: speechInfo?.vowelPhase ?? 0.5,
+        isBlinking,
+        lookX,
+        lookY,
+        onDrawProps: drawPropsFn,
+      };
+      if (cfg.renderMode === 'photo-cutout') {
+        global.PhotoPuppet.drawPhotoCutoutPuppet(ctx, cfg, shoulder, hip, lArmPts, rArmPts, hx, hy, stickmanAssets || {}, photoOpts);
+      } else {
+        global.PhotoPuppet.drawProportionalBody(ctx, cfg, shoulder, hip, lArmPts, rArmPts, lLegPts, rLegPts, hx, hy, hr, headTilt, stickmanAssets || {}, photoOpts);
+      }
+      drawSpeechArcs(ctx, hx + hr * 0.92, hy, hr * 0.36, speechInfo, cfg.accentColor, globalTime);
+      if (action === 'think') {
+        ctx.save();
+        ctx.font = `900 44px 'Montserrat', 'Segoe UI', sans-serif`;
+        ctx.fillStyle = cfg.accentColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('?', hx + 72, hy - 44 + Math.sin(globalTime * 4.5) * 6);
+        ctx.restore();
+      }
+      if (action === 'celebrate') {
+        ctx.save();
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + globalTime * 1.4;
+          const r = 88 + 14 * Math.sin(globalTime * 6 + i);
+          ctx.fillStyle = i % 2 === 0 ? cfg.accentColor : '#fde047';
+          ctx.beginPath();
+          ctx.arc(hx + Math.cos(a) * r, hy - 12 + Math.sin(a) * r * 0.65, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
 
     // 2-PASS SEAMLESS VECTOR RIG (outline pass -> fill pass: zero ugly internal joint seams!)
     const strokeRaw = (pts, w, col) => {

@@ -652,7 +652,7 @@
     ctx.restore();
   }
 
-  function drawStickmanPose(ctx, poseId, rawConfig = {}) {
+  function drawStickmanPose(ctx, poseId, rawConfig = {}, assets = null) {
     const cfg = { ...DEFAULT_CONFIG, ...rawConfig };
     const pose = POSES[String(poseId)] || POSES['1'];
     const W = ctx.canvas.width;
@@ -678,6 +678,16 @@
     const lArm = [shoulder, pose.lArm[0], pose.lArm[1]];
     const rArm = [shoulder, pose.rArm[0], pose.rArm[1]];
     const spine = [[200, hy + hr - 2], shoulder, hip];
+
+    if (cfg.isPhotoStickman && global.PhotoPuppet) {
+      if (cfg.renderMode === 'photo-cutout') {
+        global.PhotoPuppet.drawPhotoCutoutPuppet(ctx, cfg, shoulder, hip, lArm, rArm, hx, hy, assets || {}, { speechLevel: 0 });
+      } else {
+        global.PhotoPuppet.drawProportionalBody(ctx, cfg, shoulder, hip, lArm, rArm, lLeg, rLeg, hx, hy, hr, pose.tilt || 0, assets || {}, { speechLevel: 0 });
+      }
+      ctx.restore();
+      return;
+    }
 
     // 2-PASS SEAMLESS RENDER (eliminates ugly dark seam lines at joints!)
     if (cfg.outlineColor) {
@@ -751,14 +761,14 @@
     ctx.restore();
   }
 
-  function generateAllPosesDataUrls(config) {
+  function generateAllPosesDataUrls(config, assets = null) {
     const out = {};
     const c = document.createElement('canvas');
     c.width = 400;
     c.height = 500;
     const ctx = c.getContext('2d');
     for (let i = 1; i <= 8; i++) {
-      drawStickmanPose(ctx, String(i), config);
+      drawStickmanPose(ctx, String(i), config, assets);
       out[String(i)] = c.toDataURL('image/png');
     }
     return out;

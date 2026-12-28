@@ -22,7 +22,7 @@ fs.mkdirSync(PROJECTS_DIR, { recursive: true });
 fs.mkdirSync(CUSTOM_STICKMENS_DIR, { recursive: true });
 fs.mkdirSync(GLOBAL_ASSETS_DIR, { recursive: true });
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '1.1.0';
 const PORT = Number(process.env.PORT || 3456);
 
 const MIME_TYPES = {
@@ -238,13 +238,18 @@ function listStickmanPacks() {
           meta = { ...meta, ...JSON.parse(fs.readFileSync(metaPath, 'utf8')) };
         } catch {}
       }
+      const hasHead = fs.existsSync(path.join(dir, 'photo-head.png'));
+      const hasBody = fs.existsSync(path.join(dir, 'photo-body.png'));
+      const baseUrl = `/stickmens/custom/${encodeURIComponent(entry)}`;
       packs.push({
         id: entry,
         name: String(meta.name || entry),
         builtIn: false,
         config: meta.config || {},
         poses,
-        baseUrl: `/stickmens/custom/${encodeURIComponent(entry)}`,
+        baseUrl,
+        photoHeadUrl: hasHead ? `${baseUrl}/photo-head.png` : null,
+        photoBodyUrl: hasBody ? `${baseUrl}/photo-body.png` : null,
         updatedAt: meta.updatedAt || null,
       });
     }
@@ -403,6 +408,17 @@ const server = http.createServer(async (req, res) => {
         const b64 = dataUrl.replace(/^data:image\/png;base64,/, '');
         fs.writeFileSync(path.join(dir, `${k}.png`), Buffer.from(b64, 'base64'));
       }
+      let photoHeadUrl = null;
+      let photoBodyUrl = null;
+      const baseUrl = `/stickmens/custom/${encodeURIComponent(id)}`;
+      if (typeof body.photoHead === 'string' && body.photoHead.startsWith('data:image/png;base64,')) {
+        fs.writeFileSync(path.join(dir, 'photo-head.png'), Buffer.from(body.photoHead.replace(/^data:image\/png;base64,/, ''), 'base64'));
+        photoHeadUrl = `${baseUrl}/photo-head.png`;
+      }
+      if (typeof body.photoBody === 'string' && body.photoBody.startsWith('data:image/png;base64,')) {
+        fs.writeFileSync(path.join(dir, 'photo-body.png'), Buffer.from(body.photoBody.replace(/^data:image\/png;base64,/, ''), 'base64'));
+        photoBodyUrl = `${baseUrl}/photo-body.png`;
+      }
       const meta = {
         id,
         name,
@@ -418,7 +434,9 @@ const server = http.createServer(async (req, res) => {
           builtIn: false,
           config: meta.config,
           poses: poseKeys.sort((a, b) => Number(a) - Number(b)),
-          baseUrl: `/stickmens/custom/${encodeURIComponent(id)}`,
+          baseUrl,
+          photoHeadUrl,
+          photoBodyUrl,
         },
         stickmanPacks: listStickmanPacks(),
       });
