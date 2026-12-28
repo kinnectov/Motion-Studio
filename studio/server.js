@@ -240,6 +240,9 @@ function listStickmanPacks() {
       }
       const hasHead = fs.existsSync(path.join(dir, 'photo-head.png'));
       const hasBody = fs.existsSync(path.join(dir, 'photo-body.png'));
+      const hasFull = fs.existsSync(path.join(dir, 'photo-full.png'));
+      const hasLArm = fs.existsSync(path.join(dir, 'photo-left-arm.png'));
+      const hasRArm = fs.existsSync(path.join(dir, 'photo-right-arm.png'));
       const baseUrl = `/stickmens/custom/${encodeURIComponent(entry)}`;
       packs.push({
         id: entry,
@@ -250,6 +253,9 @@ function listStickmanPacks() {
         baseUrl,
         photoHeadUrl: hasHead ? `${baseUrl}/photo-head.png` : null,
         photoBodyUrl: hasBody ? `${baseUrl}/photo-body.png` : null,
+        photoFullUrl: hasFull ? `${baseUrl}/photo-full.png` : null,
+        photoLeftArmUrl: hasLArm ? `${baseUrl}/photo-left-arm.png` : null,
+        photoRightArmUrl: hasRArm ? `${baseUrl}/photo-right-arm.png` : null,
         updatedAt: meta.updatedAt || null,
       });
     }
@@ -410,15 +416,22 @@ const server = http.createServer(async (req, res) => {
       }
       let photoHeadUrl = null;
       let photoBodyUrl = null;
+      let photoFullUrl = null;
+      let photoLeftArmUrl = null;
+      let photoRightArmUrl = null;
       const baseUrl = `/stickmens/custom/${encodeURIComponent(id)}`;
-      if (typeof body.photoHead === 'string' && body.photoHead.startsWith('data:image/png;base64,')) {
-        fs.writeFileSync(path.join(dir, 'photo-head.png'), Buffer.from(body.photoHead.replace(/^data:image\/png;base64,/, ''), 'base64'));
-        photoHeadUrl = `${baseUrl}/photo-head.png`;
-      }
-      if (typeof body.photoBody === 'string' && body.photoBody.startsWith('data:image/png;base64,')) {
-        fs.writeFileSync(path.join(dir, 'photo-body.png'), Buffer.from(body.photoBody.replace(/^data:image\/png;base64,/, ''), 'base64'));
-        photoBodyUrl = `${baseUrl}/photo-body.png`;
-      }
+      const savePngOpt = (key, filename) => {
+        if (typeof body[key] === 'string' && body[key].startsWith('data:image/png;base64,')) {
+          fs.writeFileSync(path.join(dir, filename), Buffer.from(body[key].replace(/^data:image\/png;base64,/, ''), 'base64'));
+          return `${baseUrl}/${filename}`;
+        }
+        return null;
+      };
+      photoHeadUrl = savePngOpt('photoHead', 'photo-head.png');
+      photoBodyUrl = savePngOpt('photoBody', 'photo-body.png');
+      photoFullUrl = savePngOpt('photoFull', 'photo-full.png');
+      photoLeftArmUrl = savePngOpt('photoLeftArm', 'photo-left-arm.png');
+      photoRightArmUrl = savePngOpt('photoRightArm', 'photo-right-arm.png');
       const meta = {
         id,
         name,
@@ -437,6 +450,9 @@ const server = http.createServer(async (req, res) => {
           baseUrl,
           photoHeadUrl,
           photoBodyUrl,
+          photoFullUrl,
+          photoLeftArmUrl,
+          photoRightArmUrl,
         },
         stickmanPacks: listStickmanPacks(),
       });

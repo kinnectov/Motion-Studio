@@ -1156,56 +1156,9 @@
     const rArmPts = [shoulder, rIK.elbow, rIK.wrist];
     const spinePts = [[hx, hy + hr - 2], shoulder, hip];
 
-    // PHOTO-BASED PROPORTIONAL STICKMAN OR CUTOUT PUPPET!
+    // REAL PERSON FROM PHOTO (no stickman edits, real moving arms & natural mouth!)
     if (cfg.isPhotoStickman && global.PhotoPuppet) {
-      const blinkCycle = (globalTime + 0.7) % 3.2;
-      const isBlinking = blinkCycle > 3.06;
-      const lookX = action === 'chalk' ? 2.2 : action === 'pointer' ? Math.sin(globalTime * 1.4) * 2 : Math.sin(globalTime * 1.1) * 1.4;
-      const lookY = action === 'chalk' ? -2.4 : action === 'pointer' ? -1.8 : 0;
-      const drawPropsFn = (lw, rw) => {
-        if (showChalk) {
-          drawChalkStickProp(ctx, rw[0], rw[1], chalkInfo?.activeColor || '#f8fafc', targetWorldHand ? -0.25 : -0.65);
-        } else if (pointerHand === 'left') {
-          drawPointerStickProp(ctx, lw[0], lw[1], pointerAngle, cfg.accentColor);
-        } else if (pointerHand === 'right') {
-          drawPointerStickProp(ctx, rw[0], rw[1], pointerAngle, cfg.accentColor);
-        }
-      };
-      const photoOpts = {
-        speechLevel: speechInfo?.level || 0,
-        vowelPhase: speechInfo?.vowelPhase ?? 0.5,
-        isBlinking,
-        lookX,
-        lookY,
-        onDrawProps: drawPropsFn,
-      };
-      if (cfg.renderMode === 'photo-cutout') {
-        global.PhotoPuppet.drawPhotoCutoutPuppet(ctx, cfg, shoulder, hip, lArmPts, rArmPts, hx, hy, stickmanAssets || {}, photoOpts);
-      } else {
-        global.PhotoPuppet.drawProportionalBody(ctx, cfg, shoulder, hip, lArmPts, rArmPts, lLegPts, rLegPts, hx, hy, hr, headTilt, stickmanAssets || {}, photoOpts);
-      }
-      drawSpeechArcs(ctx, hx + hr * 0.92, hy, hr * 0.36, speechInfo, cfg.accentColor, globalTime);
-      if (action === 'think') {
-        ctx.save();
-        ctx.font = `900 44px 'Montserrat', 'Segoe UI', sans-serif`;
-        ctx.fillStyle = cfg.accentColor;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('?', hx + 72, hy - 44 + Math.sin(globalTime * 4.5) * 6);
-        ctx.restore();
-      }
-      if (action === 'celebrate') {
-        ctx.save();
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2 + globalTime * 1.4;
-          const r = 88 + 14 * Math.sin(globalTime * 6 + i);
-          ctx.fillStyle = i % 2 === 0 ? cfg.accentColor : '#fde047';
-          ctx.beginPath();
-          ctx.arc(hx + Math.cos(a) * r, hy - 12 + Math.sin(a) * r * 0.65, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
+      global.PhotoPuppet.drawRealPerson(ctx, cfg, localTime, globalTime, action, stickmanAssets || {}, speechInfo);
       ctx.restore();
       return;
     }

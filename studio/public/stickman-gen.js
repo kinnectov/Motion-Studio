@@ -680,11 +680,7 @@
     const spine = [[200, hy + hr - 2], shoulder, hip];
 
     if (cfg.isPhotoStickman && global.PhotoPuppet) {
-      if (cfg.renderMode === 'photo-cutout') {
-        global.PhotoPuppet.drawPhotoCutoutPuppet(ctx, cfg, shoulder, hip, lArm, rArm, hx, hy, assets || {}, { speechLevel: 0 });
-      } else {
-        global.PhotoPuppet.drawProportionalBody(ctx, cfg, shoulder, hip, lArm, rArm, lLeg, rLeg, hx, hy, hr, pose.tilt || 0, assets || {}, { speechLevel: 0 });
-      }
+      global.PhotoPuppet.drawRealPerson(ctx, cfg, 0, 0, poseId === '4' ? 'wave' : poseId === '7' ? 'celebrate' : 'talk', assets || {}, { level: 0 });
       ctx.restore();
       return;
     }

@@ -17,22 +17,7 @@
     return `#${h(r)}${h(g)}${h(b)}`;
   }
 
-  function hexToRgb(hex) {
-    const s = String(hex || '#888888').replace('#', '').trim();
-    if (s.length === 3) {
-      return [parseInt(s[0] + s[0], 16) || 128, parseInt(s[1] + s[1], 16) || 128, parseInt(s[2] + s[2], 16) || 128];
-    }
-    const n = parseInt(s, 16);
-    if (!Number.isFinite(n)) return [128, 128, 128];
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-
-  function brightenHex(hex, amt = 38) {
-    const [r, g, b] = hexToRgb(hex);
-    return rgbToHex(r + amt, g + amt, b + amt);
-  }
-
-  function medianColor(samples, fallback = '#f1f5f9') {
+  function medianColor(samples, fallback = '#eab696') {
     if (!samples.length) return fallback;
     const rs = samples.map((c) => c[0]).sort((a, b) => a - b);
     const gs = samples.map((c) => c[1]).sort((a, b) => a - b);
@@ -41,21 +26,17 @@
     return rgbToHex(rs[m], gs[m], bs[m]);
   }
 
-  /**
-   * Remove background via border-seeded flood-fill with adaptive perceptual tolerance.
-   * Respects existing PNG alpha transparency when present.
-   */
-  function removeBackground(imgData, w, h, threshold = 38, enabled = true) {
+  function removeBackground(imgData, w, h, threshold = 24, enabled = true) {
     const d = imgData.data;
     const total = w * h;
-    const mask = new Uint8Array(total); // 1 = foreground, 0 = background
+    const mask = new Uint8Array(total);
 
     if (!enabled) {
       for (let i = 0; i < total; i++) mask[i] = d[i * 4 + 3] > 28 ? 1 : 0;
       return mask;
     }
 
-    // Check if image already has transparent background around borders
+    // Respect existing transparent PNG alpha
     let borderTotal = 0;
     let borderTransparent = 0;
     for (let x = 0; x < w; x += 2) {
@@ -73,7 +54,6 @@
       return mask;
     }
 
-    // Build compact palette of border background colors (handles gradients / two-tone backdrops)
     const palette = [];
     const addSeed = (r, g, b) => {
       for (let k = 0; k < palette.length; k++) {
@@ -158,7 +138,6 @@
         }
         const m = minDistToBg(d[o], d[o + 1], d[o + 2]);
         const lDist = rgbDist(d[o], d[o + 1], d[o + 2], r0, g0, b0);
-        // Strict saturation guard so light neutral backgrounds NEVER bleed into warm skin or faces!
         const directMatch = m.dist <= threshold && m.satDiff <= Math.max(18, threshold * 0.95);
         const smoothGrad = m.dist <= threshold * 1.18 && m.satDiff <= 10 && lDist <= 7;
         if (directMatch || smoothGrad) {
@@ -174,7 +153,6 @@
       if (y < h - 1) checkN(idx + w);
     }
 
-    // Apply mask + gentle 1px edge feathering to remove halos
     for (let i = 0; i < total; i++) {
       if (isBg[i]) {
         d[i * 4 + 3] = 0;
@@ -184,6 +162,7 @@
       }
     }
 
+    // Soft 1px edge feathering
     for (let y = 1; y < h - 1; y++) {
       for (let x = 1; x < w - 1; x++) {
         const idx = y * w + x;
@@ -201,40 +180,21 @@
     return mask;
   }
 
-  /**
-   * Measure the longest continuous horizontal foreground run inside [y, xLo..xHi].
-   * Separates real torso width from arms held out to the sides!
-   */
-  function longestRun(mask, w, y, xLo, xHi) {
-    let bestLen = 0;
-    let bestStart = xLo;
-    let curLen = 0;
-    let curStart = xLo;
+  function findRuns(mask, w, y, xLo, xHi) {
+    const runs = [];
+    let start = -1;
     for (let x = xLo; x <= xHi; x++) {
       if (mask[y * w + x]) {
-        if (curLen === 0) curStart = x;
-        curLen++;
-        if (curLen > bestLen) {
-          bestLen = curLen;
-          bestStart = curStart;
-        }
-      } else {
-        curLen = 0;
+        if (start < 0) start = x;
+      } else if (start >= 0) {
+        runs.push({ start, end: x - 1, len: x - start, center: (start + x - 1) / 2 });
+        start = -1;
       }
     }
-    return { len: bestLen, start: bestStart, end: bestStart + bestLen, center: bestStart + bestLen / 2 };
-  }
-
-  function rowSpan(mask, w, y, xLo, xHi) {
-    let minX = -1;
-    let maxX = -1;
-    for (let x = xLo; x <= xHi; x++) {
-      if (mask[y * w + x]) {
-        if (minX < 0) minX = x;
-        maxX = x;
-      }
+    if (start >= 0) {
+      runs.push({ start, end: xHi, len: xHi - start + 1, center: (start + xHi) / 2 });
     }
-    return minX >= 0 ? { len: maxX - minX + 1, start: minX, end: maxX, center: (minX + maxX) / 2 } : { len: 0, start: xLo, end: xLo, center: (xLo + xHi) / 2 };
+    return runs;
   }
 
   function medianNum(arr, fallback) {
@@ -244,17 +204,48 @@
   }
 
   /**
-   * Full client-side photo -> chunky/proportional stickman analyzer.
-   * Returns cutout body PNG, cropped head/face PNG, auto-measured body build, and real colors.
+   * Sample local cheek skin around the mouth position so speaking overlay blends naturally
+   * without touching the rest of the original photo!
+   */
+  function sampleMouthCheekColor(data, w, h, mx, my, fallback = '#eab696') {
+    const cols = [];
+    const offsets = [
+      [-18, -6], [-14, -10], [18, -6], [14, -10],
+      [-20, 2], [20, 2], [0, -14],
+    ];
+    offsets.forEach(([ox, oy]) => {
+      const px = clamp(Math.round(mx + ox), 0, w - 1);
+      const py = clamp(Math.round(my + oy), 0, h - 1);
+      const o = (py * w + px) * 4;
+      if (data[o + 3] > 180) {
+        const r = data[o];
+        const g = data[o + 1];
+        const b = data[o + 2];
+        const luma = 0.3 * r + 0.59 * g + 0.11 * b;
+        if (luma > 55 && luma < 248) cols.push([r, g, b]);
+      }
+    });
+    return medianColor(cols, fallback);
+  }
+
+  /**
+   * Clean Real-Person Photo Cutout & Arm-Layer Splitter (NO cartoon stickman edits!).
+   * Produces:
+   * - photoFullDataUrl: untouched background-removed person
+   * - photoBodyDataUrl: person torso/head/legs with real arms cleanly separated (no double arms!)
+   * - photoLeftArmDataUrl / photoRightArmDataUrl: REAL photo arm cutouts pivoting at shoulders
    */
   function analyzePhoto(img, opts = {}) {
     const threshold = clamp(Number(opts.threshold ?? 24), 6, 95);
     const removeBg = opts.removeBg !== false;
-    const volumeMult = clamp(Number(opts.volumeMult ?? 1.0), 0.7, 2.0);
-    const mouthYFrac = clamp(Number(opts.mouthYFrac ?? 0.73), 0.45, 0.90);
+    const moveArms = opts.moveArms !== false;
+    const moveMouth = opts.moveMouth !== false;
+    const mouthYFrac = clamp(Number(opts.mouthYFrac ?? 0.145), 0.04, 0.30);
+    const mouthXOffset = clamp(Number(opts.mouthXOffset ?? 0), -0.15, 0.15);
+    const mouthScale = clamp(Number(opts.mouthScale ?? 1.0), 0.5, 2.0);
+    const torsoSplitMult = clamp(Number(opts.torsoSplitMult ?? 1.0), 0.65, 1.45);
 
-    // Work at max 480px height/width for crisp & snappy BFS segmentation
-    const maxDim = 480;
+    const maxDim = 560;
     const srcW = img.naturalWidth || img.width || 400;
     const srcH = img.naturalHeight || img.height || 500;
     const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
@@ -271,8 +262,7 @@
     const mask = removeBackground(imgData, w, h, threshold, removeBg);
     wctx.putImageData(imgData, 0, 0);
 
-    // Find tight bounding box ignoring tiny single-pixel border noise
-    const rowCounts = new Int32Array(h);
+    // Tight foreground bounding box
     let minX = w;
     let maxX = 0;
     let minY = h;
@@ -283,7 +273,6 @@
       for (let x = 0; x < w; x++) {
         if (mask[y * w + x]) rc++;
       }
-      rowCounts[y] = rc;
       if (rc >= 2) {
         fgTotal += rc;
         if (y < minY) minY = y;
@@ -296,588 +285,335 @@
         }
       }
     }
-
-    // Fallback if image was completely wiped out by too-aggressive threshold
     if (fgTotal < w * h * 0.01 || maxY <= minY + 12 || maxX <= minX + 8) {
-      minX = 0;
-      minY = 0;
-      maxX = w - 1;
-      maxY = h - 1;
-      for (let i = 0; i < w * h; i++) mask[i] = 1;
+      minX = 0; minY = 0; maxX = w - 1; maxY = h - 1;
+      mask.fill(1);
     }
 
     const bw = maxX - minX + 1;
     const bh = maxY - minY + 1;
-    const d = imgData.data;
 
-    // Sample body-zone widths (normalized to foreground height `bh`)
-    const sampleZoneRuns = (y0f, y1f, useSpan = false) => {
-      const vals = [];
-      const centers = [];
-      const y0 = minY + Math.floor(bh * y0f);
-      const y1 = minY + Math.floor(bh * y1f);
-      for (let y = y0; y <= y1; y++) {
-        const res = useSpan ? rowSpan(mask, w, y, minX, maxX) : longestRun(mask, w, y, minX, maxX);
-        if (res.len >= 3) {
-          vals.push(res.len / bh);
-          centers.push(res.center);
-        }
-      }
-      return { widthFrac: medianNum(vals, 0.22), center: medianNum(centers, (minX + maxX) / 2) };
-    };
-
-    const headBand = sampleZoneRuns(0.04, 0.17, false);
-    const upperHeadBand = sampleZoneRuns(0.01, 0.06, false);
-    const neckBand = sampleZoneRuns(0.16, 0.21, false);
-    const shoulderBand = sampleZoneRuns(0.22, 0.30, true);
-    const chestBand = sampleZoneRuns(0.30, 0.44, false);
-    const waistBand = sampleZoneRuns(0.44, 0.57, false);
-
-    // Measure individual leg thickness (search left half and right half separately!)
-    const midX = Math.round(waistBand.center);
-    const legWidths = [];
-    for (let y = minY + Math.floor(bh * 0.65); y <= minY + Math.floor(bh * 0.87); y++) {
-      const lr = longestRun(mask, w, y, minX, Math.max(minX, midX));
-      const rr = longestRun(mask, w, y, Math.min(maxX, midX), maxX);
-      if (lr.len >= 3) legWidths.push(lr.len / bh);
-      if (rr.len >= 3) legWidths.push(rr.len / bh);
-    }
-    const legFrac = medianNum(legWidths, Math.max(0.065, waistBand.widthFrac * 0.38));
-
-    // Sample dominant RGB colors from interior pixels of each zone (filtering pupils/glare for skin!)
-    const sampleZoneColors = (y0f, y1f, xPadFrac = 0.22, sideMode = 'center', filterMode = null) => {
-      const cols = [];
-      const y0 = minY + Math.floor(bh * y0f);
-      const y1 = minY + Math.floor(bh * y1f);
-      const stepY = Math.max(1, Math.floor((y1 - y0) / 18));
-      for (let y = y0; y <= y1; y += stepY) {
-        const span = sideMode === 'run' ? longestRun(mask, w, y, minX, maxX) : rowSpan(mask, w, y, minX, maxX);
-        if (span.len < 4) continue;
-        const xs = Math.floor(span.start + span.len * xPadFrac);
-        const xe = Math.ceil(span.end - span.len * xPadFrac);
-        const stepX = Math.max(1, Math.floor((xe - xs) / 16));
-        for (let x = xs; x <= xe; x += stepX) {
-          const idx = y * w + x;
-          if (!mask[idx]) continue;
-          const o = idx * 4;
-          if (d[o + 3] < 180) continue;
-          const r = d[o];
-          const g = d[o + 1];
-          const b = d[o + 2];
-          if (filterMode === 'skin') {
-            const luma = 0.3 * r + 0.59 * g + 0.11 * b;
-            // Ignore dark eye pupils, brows, mouth interior & pure glare
-            if (luma < 72 || luma > 246) continue;
-          }
-          cols.push([r, g, b]);
-        }
-      }
-      return cols;
-    };
-
-    const hairColor = medianColor(sampleZoneColors(0.015, 0.065, 0.26, 'run'), '#27272a');
-    const skinRaw = sampleZoneColors(0.08, 0.175, 0.22, 'run', 'skin');
-    const skinColor = medianColor(skinRaw.length ? skinRaw : sampleZoneColors(0.08, 0.175, 0.22, 'run'), '#f1c2a2');
-    const topColor = medianColor(sampleZoneColors(0.28, 0.48, 0.22, 'run'), '#3b82f6');
-    const pantsColor = medianColor(sampleZoneColors(0.64, 0.84, 0.18, 'span'), '#1e293b');
-    const shoeColor = medianColor(sampleZoneColors(0.935, 0.992, 0.14, 'span'), '#f8fafc');
-    const accentColor = brightenHex(topColor, 46);
-
-    // Map real human/photo proportions into our 400x500 virtual rig!
-    const rawChestW = chestBand.widthFrac * 235;
-    const rawWaistW = waistBand.widthFrac * 225;
-    const rawShoulderW = Math.min(shoulderBand.widthFrac * 200, Math.max(rawChestW * 1.15, 62));
-
-    const waistHalfW = clamp(Math.max(rawWaistW, 34) * volumeMult, 36, 98);
-    const chestHalfW = clamp(Math.max(rawChestW, 38) * volumeMult, 40, 96);
-    const shoulderHalfW = clamp(Math.max(rawShoulderW * volumeMult, waistHalfW * 0.84), 44, 96);
-    const bellyCurve = clamp((waistHalfW / Math.max(1, shoulderHalfW) - 0.72) * 1.8, 0, 1);
-    const armThickness = clamp((20 + chestHalfW * 0.28) * Math.sqrt(volumeMult), 20, 44);
-    const legThickness = clamp((legFrac * 340 + waistHalfW * 0.18) * Math.sqrt(volumeMult), 24, 52);
-    const headRadius = clamp((headBand.widthFrac * 290 + 18) * (0.9 + 0.1 * volumeMult), 44, 62);
-
-    // Build normalized 400x500 cutout body PNG (feet grounded at y=468)
-    const bodyCanvas = document.createElement('canvas');
-    bodyCanvas.width = 400;
-    bodyCanvas.height = 500;
-    const bctx = bodyCanvas.getContext('2d');
-    const fitH = 424;
-    const fitW = 360;
+    // Normalize untouched person onto 400x500 canvas (feet at y=476)
+    const fullCanvas = document.createElement('canvas');
+    fullCanvas.width = 400;
+    fullCanvas.height = 500;
+    const fctx = fullCanvas.getContext('2d', { willReadFrequently: true });
+    const fitH = 440;
+    const fitW = 368;
     const bScale = Math.min(fitW / bw, fitH / bh);
     const dw = bw * bScale;
     const dh = bh * bScale;
     const dx = 200 - dw / 2;
-    const dy = 468 - dh;
-    bctx.drawImage(work, minX, minY, bw, bh, dx, dy, dw, dh);
+    const dy = 476 - dh;
+    fctx.drawImage(work, minX, minY, bw, bh, dx, dy, dw, dh);
 
-    // Build cropped 220x220 head/face cutout centered cleanly around the photo head!
-    const headCanvas = document.createElement('canvas');
-    headCanvas.width = 220;
-    headCanvas.height = 220;
-    const hctx = headCanvas.getContext('2d');
-    const headBoxSize = Math.max(bh * 0.225, headBand.widthFrac * bh * 1.38, 44);
-    const headCX = headBand.center || (minX + bw / 2);
-    const headTopY = Math.max(0, minY - headBoxSize * 0.06);
-    const hsx = clamp(headCX - headBoxSize / 2, 0, Math.max(0, w - headBoxSize));
-    const hsy = clamp(headTopY, 0, Math.max(0, h - headBoxSize));
-    const hSize = Math.min(headBoxSize, w - hsx, h - hsy);
-    hctx.drawImage(work, hsx, hsy, hSize, hSize, 0, 0, 220, 220);
+    const fullData = fctx.getImageData(0, 0, 400, 500);
+    const fd = fullData.data;
+    const normMask = new Uint8Array(400 * 500);
+    for (let i = 0; i < 400 * 500; i++) {
+      normMask[i] = fd[i * 4 + 3] > 35 ? 1 : 0;
+    }
 
-    // Normalize landmark coordinates on the 400x500 body canvas for cutout mode
-    const headNormY = dy + (bh * 0.11) * bScale;
-    const mouthNormX = 200 + ((headCX - (minX + bw / 2)) * bScale);
-    const mouthNormY = dy + (bh * (0.11 + (mouthYFrac - 0.5) * 0.17)) * bScale;
-    const shoulderNormY = dy + (bh * 0.25) * bScale;
+    // Measure normalized head center & torso core on 400x500 grid
+    const headY0 = Math.round(dy + dh * 0.06);
+    const headY1 = Math.round(dy + dh * 0.17);
+    const headCenters = [];
+    for (let y = headY0; y <= headY1; y++) {
+      const runs = findRuns(normMask, 400, clamp(y, 0, 499), 0, 399);
+      if (runs.length) {
+        runs.sort((a, b) => b.len - a.len);
+        headCenters.push(runs[0].center);
+      }
+    }
+    const centerX = Math.round(medianNum(headCenters, 200));
 
-    let buildLabel = 'Обычное';
-    if (waistHalfW >= 68 || shoulderHalfW >= 78) buildLabel = 'Крепкое / плотное';
-    else if (shoulderHalfW >= 62 || chestHalfW >= 58) buildLabel = 'Атлетичное';
-    else if (waistHalfW <= 44) buildLabel = 'Стройное';
+    // Measure core torso width across chest/mid-torso (36-52%) so curved belly/hips stay on body!
+    const waistY0 = Math.round(dy + dh * 0.36);
+    const waistY1 = Math.round(dy + dh * 0.52);
+    const coreHalfWidths = [];
+    for (let y = waistY0; y <= waistY1; y++) {
+      const runs = findRuns(normMask, 400, clamp(y, 0, 499), 0, 399);
+      const midRun = runs.find((r) => r.start <= centerX && r.end >= centerX) || runs.sort((a, b) => b.len - a.len)[0];
+      if (midRun && midRun.len >= 24) {
+        coreHalfWidths.push(midRun.len / 2);
+      }
+    }
+    // Check shoulder span at upper torso (24-28%)
+    const shY0 = Math.round(dy + dh * 0.24);
+    const shY1 = Math.round(dy + dh * 0.30);
+    let maxSpanLeft = 0;
+    let maxSpanRight = 0;
+    for (let y = shY0; y <= shY1; y++) {
+      const runs = findRuns(normMask, 400, clamp(y, 0, 499), 0, 399);
+      if (!runs.length) continue;
+      maxSpanLeft = Math.max(maxSpanLeft, centerX - runs[0].start);
+      maxSpanRight = Math.max(maxSpanRight, runs[runs.length - 1].end - centerX);
+    }
+
+    const rawTorsoHalf = medianNum(coreHalfWidths, Math.max(38, Math.min(maxSpanLeft, maxSpanRight) * 0.64));
+    const torsoHalfW = clamp(rawTorsoHalf * torsoSplitMult, 34, 96);
+    const shoulderY = clamp(Math.round(dy + dh * 0.265), 80, 290);
+    const armTopY = clamp(Math.round(dy + dh * 0.20), 60, shoulderY);
+    const armBotY = clamp(Math.round(dy + dh * 0.66), shoulderY + 60, 460);
+
+    // Build exact real-pixel layers: Body (arms removed cleanly) + Left Arm + Right Arm!
+    const bodyData = new ImageData(new Uint8ClampedArray(fd), 400, 500);
+    const lArmData = new ImageData(400, 500);
+    const rArmData = new ImageData(400, 500);
+    let lArmPixels = 0;
+    let rArmPixels = 0;
+
+    // Track actual shoulder pivot centers at shoulderY
+    const lPivotX = clamp(Math.round(centerX - torsoHalfW * 0.90), 40, centerX - 24);
+    const rPivotX = clamp(Math.round(centerX + torsoHalfW * 0.90), centerX + 24, 360);
+    const lPivotY = shoulderY + 12;
+    const rPivotY = shoulderY + 12;
+
+    if (moveArms) {
+      for (let y = armTopY; y <= armBotY; y++) {
+        if (y < 0 || y >= 500) continue;
+        const runs = findRuns(normMask, 400, y, 0, 399);
+        if (!runs.length) continue;
+
+        // Identify the central torso run containing centerX
+        const midRun = runs.find((r) => r.start - 4 <= centerX && r.end + 4 >= centerX);
+        // Taper split slightly inward below shoulders for clean armpit cut
+        const yProg = (y - armTopY) / Math.max(1, armBotY - armTopY);
+        const splitHalf = torsoHalfW * (yProg < 0.16 ? 1.12 - yProg * 0.7 : 0.96);
+        const cutL = Math.round(centerX - splitHalf);
+        const cutR = Math.round(centerX + splitHalf);
+
+        for (let x = 0; x < 400; x++) {
+          const idx = y * 400 + x;
+          if (!normMask[idx]) continue;
+          const o = idx * 4;
+
+          let side = null; // 'L' | 'R'
+          if (midRun) {
+            if (x < midRun.start && x < centerX - 18) side = 'L';
+            else if (x > midRun.end && x > centerX + 18) side = 'R';
+          }
+          if (!side && yProg >= 0.08) {
+            if (x < cutL) side = 'L';
+            else if (x > cutR) side = 'R';
+          }
+
+          if (side === 'L') {
+            lArmData.data[o] = fd[o];
+            lArmData.data[o + 1] = fd[o + 1];
+            lArmData.data[o + 2] = fd[o + 2];
+            lArmData.data[o + 3] = fd[o + 3];
+            lArmPixels++;
+            // Remove from body cleanly (no double arm!)
+            bodyData.data[o + 3] = 0;
+          } else if (side === 'R') {
+            rArmData.data[o] = fd[o];
+            rArmData.data[o + 1] = fd[o + 1];
+            rArmData.data[o + 2] = fd[o + 2];
+            rArmData.data[o + 3] = fd[o + 3];
+            rArmPixels++;
+            bodyData.data[o + 3] = 0;
+          } else {
+            // Copy small overlapping shoulder socket cap into arm layer so rotation leaves ZERO gap!
+            const dl = Math.hypot(x - lPivotX, y - lPivotY);
+            if (dl <= 18 && x <= centerX - 18) {
+              lArmData.data[o] = fd[o];
+              lArmData.data[o + 1] = fd[o + 1];
+              lArmData.data[o + 2] = fd[o + 2];
+              lArmData.data[o + 3] = Math.round(fd[o + 3] * clamp(1 - dl / 20, 0.25, 1));
+            }
+            const dr = Math.hypot(x - rPivotX, y - rPivotY);
+            if (dr <= 18 && x >= centerX + 18) {
+              rArmData.data[o] = fd[o];
+              rArmData.data[o + 1] = fd[o + 1];
+              rArmData.data[o + 2] = fd[o + 2];
+              rArmData.data[o + 3] = Math.round(fd[o + 3] * clamp(1 - dr / 20, 0.25, 1));
+            }
+          }
+        }
+      }
+    }
+
+    const bodyCanvas = document.createElement('canvas');
+    bodyCanvas.width = 400; bodyCanvas.height = 500;
+    bodyCanvas.getContext('2d').putImageData(bodyData, 0, 0);
+
+    const lArmCanvas = document.createElement('canvas');
+    lArmCanvas.width = 400; lArmCanvas.height = 500;
+    lArmCanvas.getContext('2d').putImageData(lArmData, 0, 0);
+
+    const rArmCanvas = document.createElement('canvas');
+    rArmCanvas.width = 400; rArmCanvas.height = 500;
+    rArmCanvas.getContext('2d').putImageData(rArmData, 0, 0);
+
+    // Exact mouth coordinates on 400x500 canvas + natural cheek skin sample right beside mouth
+    const mouthNormX = Math.round(centerX + mouthXOffset * dh);
+    const mouthNormY = Math.round(dy + dh * mouthYFrac);
+    const cheekSkin = sampleMouthCheekColor(fd, 400, 500, mouthNormX, mouthNormY, '#eab696');
+    const hasSplitArms = moveArms && lArmPixels >= 80 && rArmPixels >= 80;
 
     return {
-      photoBodyDataUrl: bodyCanvas.toDataURL('image/png'),
-      photoHeadDataUrl: headCanvas.toDataURL('image/png'),
+      photoFullDataUrl: fullCanvas.toDataURL('image/png'),
+      photoBodyDataUrl: hasSplitArms ? bodyCanvas.toDataURL('image/png') : fullCanvas.toDataURL('image/png'),
+      photoLeftArmDataUrl: hasSplitArms ? lArmCanvas.toDataURL('image/png') : null,
+      photoRightArmDataUrl: hasSplitArms ? rArmCanvas.toDataURL('image/png') : null,
       stats: {
-        buildLabel,
-        bodyRatio: Number((waistHalfW / 44).toFixed(2)),
-        shoulderPx: Math.round(shoulderHalfW * 2),
-        waistPx: Math.round(waistHalfW * 2),
-        armPx: Math.round(armThickness),
-        legPx: Math.round(legThickness),
+        hasSplitArms,
+        lArmPixels,
+        rArmPixels,
         fgPercent: Math.round((fgTotal / (w * h)) * 100),
+        bodyW: Math.round(dw),
+        bodyH: Math.round(dh),
       },
       config: {
         isPhotoStickman: true,
-        renderMode: opts.renderMode === 'photo-cutout' ? 'photo-cutout' : 'photo-vector',
-        usePhotoHead: opts.usePhotoHead !== false,
-        bodyColor: skinColor,
-        skinColor,
-        hairColor,
-        accentColor,
-        outfitColor: topColor,
-        pantsColor,
-        shoeColor,
-        outlineColor: 'rgba(15, 23, 42, 0.5)',
-        thickness: 'chunky',
-        headStyle: 'solid',
-        expression: 'smile',
-        outfit: 'none',
-        accessory: 'none',
-        shoes: true,
-        glow: false,
+        renderMode: 'real-person',
+        moveArms,
+        moveMouth,
+        hasSplitArms,
+        skinColor: cheekSkin,
+        bodyColor: cheekSkin,
+        accentColor: '#10f59b',
         mouthYFrac,
+        mouthXOffset,
+        mouthScale,
+        torsoSplitMult,
         bodyBuild: {
-          shoulderHalfW: Math.round(shoulderHalfW),
-          chestHalfW: Math.round(chestHalfW),
-          waistHalfW: Math.round(waistHalfW),
-          bellyCurve: Number(bellyCurve.toFixed(2)),
-          armThickness: Math.round(armThickness),
-          legThickness: Math.round(legThickness),
-          headRadius: Math.round(headRadius),
-          headNormX: Math.round(mouthNormX),
-          headNormY: Math.round(headNormY),
-          mouthNormX: Math.round(mouthNormX),
-          mouthNormY: Math.round(mouthNormY),
-          shoulderNormY: Math.round(shoulderNormY),
-          photoShoulderSpan: Math.round(clamp(rawShoulderW * bScale, 42, 118)),
+          centerX,
+          footY: 476,
+          lPivotX,
+          lPivotY,
+          rPivotX,
+          rPivotY,
+          mouthNormX,
+          mouthNormY,
+          mouthBaseR: clamp(Math.round(dh * 0.036 * mouthScale), 8, 28),
         },
       },
     };
   }
 
   /**
-   * Draw chunky proportional vector torso, limbs, pants, sleeves, shoes & photo/stylized head
-   * shared by both StickmanGen (8 static poses) and LiveStickman (full IK animation + lip-sync!).
+   * Renders the UNTOUCHED real person from the photo, with natural breathing,
+   * real-arm rotation around shoulders (NO cartoon arms / NO extra edits!),
+   * and natural lip-sync mouth movement ONLY while talking!
    */
-  function drawProportionalBody(ctx, cfg, shoulder, hip, lArmPts, rArmPts, lLegPts, rLegPts, hx, hy, hr, headTilt, assets = {}, opts = {}) {
-    const b = cfg.bodyBuild || {
-      shoulderHalfW: 60,
-      chestHalfW: 62,
-      waistHalfW: 62,
-      bellyCurve: 0.4,
-      armThickness: 28,
-      legThickness: 34,
-      headRadius: 48,
-    };
+  function drawRealPerson(ctx, cfg, localTime, globalTime, action, assets = {}, speechInfo = {}) {
+    const b = cfg.bodyBuild || {};
+    const bodyImg = assets?.bodyImg || assets?.fullImg;
+    const fullImg = assets?.fullImg || assets?.bodyImg;
+    const lArmImg = assets?.leftArmImg;
+    const rArmImg = assets?.rightArmImg;
+    const baseImg = (cfg.hasSplitArms && lArmImg?.complete && rArmImg?.complete && bodyImg?.complete) ? bodyImg : fullImg;
+    if (!baseImg || !baseImg.complete || !baseImg.naturalWidth) return;
 
-    const skin = cfg.skinColor || cfg.bodyColor || '#f1c2a2';
-    const topCol = cfg.outfitColor || '#3b82f6';
-    const pantsCol = cfg.pantsColor || '#1e293b';
-    const shoeCol = cfg.shoeColor || '#f8fafc';
-    const hairCol = cfg.hairColor || '#27272a';
-    const outline = cfg.outlineColor || 'rgba(15, 23, 42, 0.5)';
-    const armW = clamp(Number(b.armThickness) || 28, 18, 46);
-    const legW = clamp(Number(b.legThickness) || 34, 22, 54);
-    const sw = clamp(Number(b.shoulderHalfW) || 58, 38, 102);
-    const cw = clamp(Number(b.chestHalfW) || 60, 38, 104);
-    const ww = clamp(Number(b.waistHalfW) || 60, 36, 108);
-    const sx = shoulder[0];
-    const sy = shoulder[1];
-    const hyHip = hip[1];
-    const hipX = hip[0];
+    const lvl = speechInfo?.level || 0;
+    const vowelPhase = speechInfo?.vowelPhase ?? 0.5;
+    const talkOn = cfg.moveMouth !== false && lvl > 0.08;
+    const sway = Math.sin(globalTime * 1.9) * 0.012 + lvl * Math.sin(globalTime * 5.2) * 0.008;
+    const breath = 1 + Math.sin(globalTime * 2.5) * 0.009;
+    const footY = Number(b.footY) || 476;
+    const cx = Number(b.centerX) || 200;
 
-    const strokeLimb = (pts, width, col) => {
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = outline;
-      ctx.lineWidth = width + 5;
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-      ctx.stroke();
+    // Gentle vertical bounce only on celebrate / loud syllables
+    const jumpY = action === 'celebrate' ? -Math.abs(Math.sin(globalTime * 5.4)) * 16 : -lvl * 3.5 * Math.abs(Math.sin(globalTime * 10));
 
-      ctx.strokeStyle = col;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-      ctx.stroke();
-      ctx.restore();
-    };
-
-    // 1. Thick proportional legs in real pants color!
-    strokeLimb(lLegPts, legW, pantsCol);
-    strokeLimb(rLegPts, legW, pantsCol);
-
-    // Subtle leg highlight for chunky 3D look
     ctx.save();
-    ctx.globalAlpha = 0.14;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineCap = 'round';
-    ctx.lineWidth = Math.max(4, legW * 0.22);
-    [lLegPts, rLegPts].forEach((pts) => {
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0] - legW * 0.15, pts[0][1]);
-      ctx.lineTo(pts[1][0] - legW * 0.15, pts[1][1]);
-      ctx.lineTo(pts[2][0] - legW * 0.15, pts[2][1]);
-      ctx.stroke();
-    });
-    ctx.restore();
+    // Anchor at feet so the person stays firmly grounded!
+    ctx.translate(cx, footY + jumpY);
+    ctx.rotate(sway);
+    ctx.scale(2 - breath, breath);
+    ctx.translate(-cx, -footY);
 
-    // 2. Real sneakers/shoes grounded at feet
-    if (cfg.shoes !== false) {
-      [lLegPts[2], rLegPts[2]].forEach(([fx, fy], idx) => {
-        const dir = idx === 0 ? -8 : 8;
-        ctx.save();
-        ctx.fillStyle = shoeCol;
-        ctx.strokeStyle = outline;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.ellipse(fx + dir, fy + 4, Math.max(18, legW * 0.62), 11, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.roundRect(fx + dir - legW * 0.48, fy + 10, legW * 0.96, 5, 2.5);
-        ctx.fill();
-        ctx.restore();
-      });
-    }
+    // 1. REAL photo arms drawn BEHIND torso with shoulder overlap (zero armpit seam on rotation!)
+    if (cfg.moveArms !== false && cfg.hasSplitArms && lArmImg?.complete && lArmImg.naturalWidth > 0 && rArmImg?.complete && rArmImg.naturalWidth > 0) {
+      let lAng = Math.sin(globalTime * 3.2) * (0.06 + lvl * 0.14);
+      let rAng = -Math.sin(globalTime * 3.6 + 0.8) * (0.06 + lvl * 0.14);
 
-    // 3. Neck connector (skin tone, proportional!)
-    ctx.save();
-    ctx.fillStyle = skin;
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(sx - 14, hy + hr * 0.55, 28, Math.max(24, sy - (hy + hr * 0.45) + 12), 10);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    // 4. Arms emerging from wide shoulder sockets (chunky sleeves + forearm skin!)
-    const drawThickArm = (pts, side) => {
-      const sockX = sx + side * (sw * 0.78);
-      const sockY = sy + 6;
-      const armPath = [[sockX, sockY], pts[1], pts[2]];
-      // Forearm skin
-      strokeLimb(armPath, armW * 0.92, skin);
-      // Sleeve covering upper arm (~65% down forearm for hoodie/jacket feel)
-      const p0 = armPath[0];
-      const p1 = armPath[1];
-      const p2 = armPath[2];
-      const slEnd = [p1[0] + (p2[0] - p1[0]) * 0.52, p1[1] + (p2[1] - p1[1]) * 0.52];
-      strokeLimb([p0, p1, slEnd], armW * 1.08, topCol);
-      return armPath[2];
-    };
-    const lWrist = drawThickArm(lArmPts, -1);
-    const rWrist = drawThickArm(rArmPts, 1);
-
-    // 5. Rounded volumetric torso matching exact photo build (NOT skinny!)
-    ctx.save();
-    ctx.fillStyle = topCol;
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(sx - sw, sy + 6);
-    ctx.quadraticCurveTo(sx, sy - 16, sx + sw, sy + 6);
-    ctx.bezierCurveTo(sx + cw * 1.06, sy + (hyHip - sy) * 0.42, hipX + ww * 1.05, hyHip - 24, hipX + ww * 0.9, hyHip + 20);
-    ctx.quadraticCurveTo(hipX, hyHip + 36, hipX - ww * 0.9, hyHip + 20);
-    ctx.bezierCurveTo(hipX - ww * 1.05, hyHip - 24, sx - cw * 1.06, sy + (hyHip - sy) * 0.42, sx - sw, sy + 6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Volume shading (left light highlight + right shadow edge)
-    ctx.save();
-    ctx.clip();
-    const grad = ctx.createLinearGradient(sx - ww, sy, sx + ww, sy);
-    grad.addColorStop(0, 'rgba(255,255,255,0.18)');
-    grad.addColorStop(0.32, 'rgba(255,255,255,0.03)');
-    grad.addColorStop(0.75, 'rgba(0,0,0,0.04)');
-    grad.addColorStop(1, 'rgba(0,0,0,0.24)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(sx - 130, sy - 30, 260, hyHip - sy + 80);
-
-    // Waist hem / belt line matching pants!
-    ctx.fillStyle = pantsCol;
-    ctx.fillRect(hipX - ww - 10, hyHip + 6, (ww + 10) * 2, 34);
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.fillRect(hipX - ww - 10, hyHip + 3, (ww + 10) * 2, 6);
-    ctx.restore();
-
-    // Collar neckline
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.arc(sx, sy - 1, 17, 0.12, Math.PI - 0.12);
-    ctx.stroke();
-    ctx.restore();
-
-    // Optional props callback before hands/head
-    if (opts.onDrawProps) opts.onDrawProps(lWrist, rWrist);
-
-    // 6. Chunky hands in real skin color
-    const handR = Math.max(11, armW * 0.44);
-    [lWrist, rWrist].forEach(([wx, wy]) => {
-      ctx.save();
-      ctx.fillStyle = skin;
-      ctx.strokeStyle = outline;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(wx, wy, handR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    });
-
-    // 7. Head: REAL Photo Cutout Face (optional!) OR stylized chunky twin head
-    ctx.save();
-    ctx.translate(hx, hy);
-    ctx.rotate(headTilt || 0);
-    ctx.translate(-hx, -hy);
-
-    const headImg = assets?.headImg;
-    const usePhotoHead = cfg.usePhotoHead !== false && headImg && headImg.complete && headImg.naturalWidth > 0;
-    const effR = clamp(Number(b.headRadius) || hr, 42, 60);
-
-    if (usePhotoHead) {
-      // Soft halo/border around cropped real face
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(hx, hy, effR * 0.96, effR * 1.08, 0, 0, Math.PI * 2);
-      ctx.fillStyle = skin;
-      ctx.fill();
-      ctx.save();
-      ctx.clip();
-      ctx.drawImage(headImg, hx - effR * 1.05, hy - effR * 1.12, effR * 2.1, effR * 2.24);
-      // Softly patch static photo mouth when talking so animated mouth looks super natural!
-      if ((opts.speechLevel || 0) > 0.08) {
-        const my = hy + effR * (clamp(Number(cfg.mouthYFrac ?? 0.73), 0.45, 0.9) - 0.5) * 1.95;
-        ctx.fillStyle = skin;
-        ctx.globalAlpha = 0.86;
-        ctx.beginPath();
-        ctx.ellipse(hx, my, effR * 0.34, effR * 0.19, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-      ctx.strokeStyle = cfg.accentColor || '#10f59b';
-      ctx.lineWidth = 3.5;
-      ctx.stroke();
-      ctx.restore();
-
-      // Animated live mouth overlaid RIGHT at photo mouth position!
-      const my = hy + effR * (clamp(Number(cfg.mouthYFrac ?? 0.73), 0.45, 0.9) - 0.5) * 1.95;
-      drawLiveMouth(ctx, hx, my, effR, opts.speechLevel || 0, opts.vowelPhase || 0.5, cfg.accentColor || '#fb7185', true);
-    } else {
-      // Stylized chunky head matching real skin + hair!
-      ctx.fillStyle = skin;
-      ctx.strokeStyle = outline;
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.arc(hx, hy, effR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Hair cap sampled from photo
-      ctx.fillStyle = hairCol;
-      ctx.beginPath();
-      ctx.arc(hx, hy - effR * 0.12, effR * 1.03, Math.PI * 1.02, Math.PI * 1.98);
-      ctx.quadraticCurveTo(hx + effR * 0.4, hy - effR * 0.42, hx, hy - effR * 0.5);
-      ctx.quadraticCurveTo(hx - effR * 0.4, hy - effR * 0.42, hx - effR * 1.02, hy - effR * 0.12);
-      ctx.closePath();
-      ctx.fill();
-
-      // Crisp eyes (blink when opts.isBlinking)
-      const eyeY = hy - effR * 0.08;
-      const eox = effR * 0.33;
-      if (opts.isBlinking) {
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 4;
-        ctx.lineCap = 'round';
-        [-eox, eox].forEach((ox) => {
-          ctx.beginPath();
-          ctx.moveTo(hx + ox - 7, eyeY);
-          ctx.lineTo(hx + ox + 7, eyeY);
-          ctx.stroke();
-        });
-      } else {
-        [-eox, eox].forEach((ox) => {
-          ctx.fillStyle = '#ffffff';
-          ctx.strokeStyle = 'rgba(15,23,42,0.45)';
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.arc(hx + ox, eyeY, 8.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#0f172a';
-          ctx.beginPath();
-          ctx.arc(hx + ox + (opts.lookX || 0), eyeY + (opts.lookY || 0), 4.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(hx + ox - 1.5, eyeY - 1.8, 1.8, 0, Math.PI * 2);
-          ctx.fill();
-        });
+      if (action === 'wave') {
+        rAng = -0.32 + Math.sin(globalTime * 8.5) * 0.18;
+        lAng = 0.05 + Math.sin(globalTime * 2.6) * 0.04;
+      } else if (action === 'pointer' || action === 'chalk') {
+        rAng = -0.26 + Math.sin(globalTime * 4.5) * 0.10;
+        lAng = 0.07 + Math.cos(globalTime * 3.2) * 0.06;
+      } else if (action === 'celebrate') {
+        lAng = 0.28 + Math.sin(globalTime * 6.5) * 0.14;
+        rAng = -0.28 - Math.sin(globalTime * 6.5) * 0.14;
+      } else if (action === 'think') {
+        rAng = -0.18 + Math.sin(globalTime * 2.2) * 0.05;
+        lAng = 0.02;
       }
 
-      drawLiveMouth(ctx, hx, hy + effR * 0.40, effR, opts.speechLevel || 0, opts.vowelPhase || 0.5, cfg.accentColor || '#ef4444', false);
+      const lpx = Number(b.lPivotX) || 140;
+      const lpy = Number(b.lPivotY) || 165;
+      ctx.save();
+      ctx.translate(lpx, lpy);
+      ctx.rotate(lAng);
+      ctx.translate(-lpx, -lpy);
+      ctx.drawImage(lArmImg, 0, 0, 400, 500);
+      ctx.restore();
+
+      const rpx = Number(b.rPivotX) || 260;
+      const rpy = Number(b.rPivotY) || 165;
+      ctx.save();
+      ctx.translate(rpx, rpy);
+      ctx.rotate(rAng);
+      ctx.translate(-rpx, -rpy);
+      ctx.drawImage(rArmImg, 0, 0, 400, 500);
+      ctx.restore();
     }
 
-    ctx.restore();
-    return { lWrist, rWrist };
-  }
+    // 2. REAL photo torso, head, legs, clothes — untouched!
+    ctx.drawImage(baseImg, 0, 0, 400, 500);
 
-  function drawLiveMouth(ctx, mx, my, hr, talkLvl, vowelPhase, accentColor, isPhotoOverlay) {
-    ctx.save();
-    ctx.lineCap = 'round';
-    if (talkLvl > 0.08) {
-      const sc = isPhotoOverlay ? hr / 52 : hr / 44;
-      const openH = (4 + talkLvl * 14 * (0.65 + 0.35 * vowelPhase)) * sc;
-      const openW = (10 + (1 - vowelPhase * 0.42) * 10 * (0.5 + talkLvl * 0.5)) * sc;
-      ctx.fillStyle = '#1f1014';
-      ctx.strokeStyle = isPhotoOverlay ? '#e11d48' : '#0f172a';
-      ctx.lineWidth = isPhotoOverlay ? 2.5 : 3.5;
+    // 3. Natural animated mouth ONLY when actively talking (exact original face when silent!)
+    if (talkOn) {
+      const mx = Number(b.mouthNormX) || cx;
+      const my = Number(b.mouthNormY) || 105;
+      const mr = clamp(Number(b.mouthBaseR) || 13, 8, 28);
+      const openW = mr * (0.78 + (1 - vowelPhase * 0.35) * 0.38 * (0.5 + lvl * 0.5));
+      const openH = mr * (0.28 + lvl * 0.68 * (0.62 + 0.38 * vowelPhase));
+      const skin = cfg.skinColor || '#eab696';
+
+      // Soft feathered cheek-matched skin blend over static closed mouth
+      ctx.save();
+      const grad = ctx.createRadialGradient(mx, my, openW * 0.3, mx, my, openW * 1.45);
+      grad.addColorStop(0, skin);
+      grad.addColorStop(0.72, skin);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(mx, my, openW * 1.45, openH * 1.45 + 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dark natural inner mouth cavity
+      ctx.fillStyle = '#2a1216';
+      ctx.strokeStyle = 'rgba(130, 52, 58, 0.72)';
+      ctx.lineWidth = Math.max(1.5, mr * 0.14);
       ctx.beginPath();
       ctx.ellipse(mx, my, openW, openH, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // Teeth strip on wide open vowels
-      if (openH > 7) {
-        ctx.fillStyle = '#ffffff';
+
+      // Subtle upper teeth & tongue on wider vowels
+      if (openH > 5) {
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
         ctx.beginPath();
-        ctx.ellipse(mx, my - openH * 0.52, openW * 0.62, Math.max(2, openH * 0.22), 0, 0, Math.PI * 2);
+        ctx.ellipse(mx, my - openH * 0.52, openW * 0.62, Math.max(1.5, openH * 0.2), 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#fb7185';
+        ctx.fillStyle = '#c96b75';
         ctx.beginPath();
-        ctx.ellipse(mx, my + openH * 0.42, openW * 0.52, openH * 0.34, 0, 0, Math.PI * 2);
+        ctx.ellipse(mx, my + openH * 0.42, openW * 0.5, openH * 0.32, 0, 0, Math.PI * 2);
         ctx.fill();
       }
-    } else if (!isPhotoOverlay) {
-      ctx.strokeStyle = accentColor || '#0f172a';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(mx, my - 7, 13, Math.PI * 0.2, Math.PI * 0.8);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  /**
-   * Render full background-removed photo body puppet with moving IK arms + live mouth!
-   */
-  function drawPhotoCutoutPuppet(ctx, cfg, shoulder, hip, lArmPts, rArmPts, hx, hy, assets = {}, opts = {}) {
-    const bodyImg = assets?.bodyImg;
-    if (!bodyImg || !bodyImg.complete || !bodyImg.naturalWidth) {
-      return drawProportionalBody(ctx, cfg, shoulder, hip, lArmPts, rArmPts, [hip, [166, 372], [156, 456]], [hip, [234, 372], [244, 456]], hx, hy, 48, 0, assets, opts);
-    }
-
-    const b = cfg.bodyBuild || {};
-    const topCol = cfg.outfitColor || '#3b82f6';
-    const skin = cfg.skinColor || '#f1c2a2';
-    const armW = clamp(Number(b.armThickness) || 26, 18, 42);
-    const shSpan = clamp(Number(b.photoShoulderSpan) || 64, 42, 118);
-    const shY = clamp(Number(b.shoulderNormY) || 168, 120, 240);
-
-    // Draw background-removed FULL photo body gently breathing/swaying
-    ctx.save();
-    ctx.drawImage(bodyImg, 0, 0, 400, 500);
-    ctx.restore();
-
-    // Articulated moving IK arms emerging from shoulders!
-    const drawArm = (pts, side) => {
-      const start = [200 + side * shSpan, shY];
-      const path = [start, pts[1], pts[2]];
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(15,23,42,0.45)';
-      ctx.lineWidth = armW + 4;
-      ctx.beginPath();
-      ctx.moveTo(path[0][0], path[0][1]);
-      ctx.lineTo(path[1][0], path[1][1]);
-      ctx.lineTo(path[2][0], path[2][1]);
-      ctx.stroke();
-
-      ctx.strokeStyle = skin;
-      ctx.lineWidth = armW * 0.9;
-      ctx.stroke();
-
-      const slEnd = [path[1][0] + (path[2][0] - path[1][0]) * 0.45, path[1][1] + (path[2][1] - path[1][1]) * 0.45];
-      ctx.strokeStyle = topCol;
-      ctx.lineWidth = armW * 1.06;
-      ctx.beginPath();
-      ctx.moveTo(path[0][0], path[0][1]);
-      ctx.lineTo(path[1][0], path[1][1]);
-      ctx.lineTo(slEnd[0], slEnd[1]);
-      ctx.stroke();
-
-      // Hand
-      ctx.fillStyle = skin;
-      ctx.strokeStyle = 'rgba(15,23,42,0.45)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(path[2][0], path[2][1], Math.max(10, armW * 0.42), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-      return path[2];
-    };
-    const lWrist = drawArm(lArmPts, -1);
-    const rWrist = drawArm(rArmPts, 1);
-
-    if (opts.onDrawProps) opts.onDrawProps(lWrist, rWrist);
-
-    // Live animated lip-sync mouth directly on the photo's mouth!
-    const mx = Number(b.mouthNormX) || 200;
-    const my = Number(b.mouthNormY) || 108;
-    if ((opts.speechLevel || 0) > 0.08) {
-      ctx.save();
-      ctx.fillStyle = skin;
-      ctx.globalAlpha = 0.85;
-      ctx.beginPath();
-      ctx.ellipse(mx, my, 16, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
       ctx.restore();
     }
-    drawLiveMouth(ctx, mx, my, 46, opts.speechLevel || 0, opts.vowelPhase || 0.5, cfg.accentColor || '#fb7185', true);
-    return { lWrist, rWrist };
+
+    ctx.restore();
   }
 
   global.PhotoPuppet = {
     analyzePhoto,
-    drawProportionalBody,
-    drawPhotoCutoutPuppet,
+    drawRealPerson,
   };
 })(window);

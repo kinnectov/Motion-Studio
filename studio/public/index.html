@@ -901,7 +901,7 @@
           <h3>Генератор стикмена</h3>
           <div class="workspace-switcher" id="smgen-mode-tabs">
             <button type="button" class="ws-tab active" data-smtab="builder">🎨 Конструктор</button>
-            <button type="button" class="ws-tab" data-smtab="photo">📸 Из фото (в полный рост)</button>
+            <button type="button" class="ws-tab" data-smtab="photo">📸 Человек из фото</button>
           </div>
         </div>
         <button class="btn-ghost btn-sm" data-close="modal-stickman-gen">✕</button>
@@ -1011,7 +1011,7 @@
         </div>
       </div>
 
-      <!-- PHOTO-TO-STICKMAN TAB (PROPORTIONAL, NOT SKINNY, ANIMATED ARMS & MOUTH!) -->
+      <!-- REAL PERSON FROM PHOTO TAB (NO STICKMAN EDITS — REAL ARMS & MOUTH!) -->
       <div id="smgen-pane-photo" class="smgen-grid hidden">
         <div class="smgen-preview-col">
           <div class="smgen-stage" id="pg-stage">
@@ -1022,16 +1022,20 @@
             <button type="button" class="btn-secondary btn-sm" id="btn-pg-bg-toggle">Фон: тёмный</button>
           </div>
           <div id="pg-stats-box" class="modal-note" style="font-family:var(--font-mono);font-size:10.5px;">
-            Загрузите фото человека в полный рост — студия измерит реальное телосложение, подберёт цвета одежды и оживит руки и рот.
+            Загрузите фото человека в полный рост — он останется точно таким же (без перерисовки в стикмена), только с вырезанным фоном, живыми руками и ртом.
           </div>
-          <div class="pg-source-row">
+          <div class="pg-source-row" style="grid-template-columns:repeat(3,1fr);">
             <div class="pg-mini-thumb">
-              <span class="muted-text">Вырезанное фото</span>
-              <img id="pg-body-thumb" alt="cutout" class="hidden" />
+              <span class="muted-text">Оригинал</span>
+              <img id="pg-body-thumb" alt="body" class="hidden" />
             </div>
             <div class="pg-mini-thumb">
-              <span class="muted-text">Лицо для рта</span>
-              <img id="pg-head-thumb" alt="head" class="hidden" />
+              <span class="muted-text">Лев. рука</span>
+              <img id="pg-larm-thumb" alt="left arm" class="hidden" />
+            </div>
+            <div class="pg-mini-thumb">
+              <span class="muted-text">Прав. рука</span>
+              <img id="pg-rarm-thumb" alt="right arm" class="hidden" />
             </div>
           </div>
         </div>
@@ -1039,57 +1043,56 @@
         <div class="smgen-controls-col editor-form">
           <label class="photo-drop-zone" id="pg-drop-zone">
             <input id="pg-file-input" type="file" accept=".png,.jpg,.jpeg,.webp" hidden />
-            <strong style="font-size:13px;">📸 Перетащите фото в полный рост или нажмите</strong>
-            <small class="muted-text">Лучше всего на однотонном фоне (PNG/JPG/WEBP). Обработка локально в браузере!</small>
+            <strong style="font-size:13px;">📸 Перетащите фото человека в полный рост</strong>
+            <small class="muted-text">Никакой перерисовки — остаются настоящее лицо, одежда и пропорции!</small>
           </label>
 
           <label>Имя персонажа
-            <input id="pg-name" type="text" value="Мой персонаж" placeholder="Например: Босс из фото" />
+            <input id="pg-name" type="text" value="Человек из фото" placeholder="Например: Алексей" />
           </label>
 
           <div class="row-2">
-            <label>Стиль персонажа
-              <select id="pg-render-mode">
-                <option value="photo-vector" selected>Объёмный стикмен по фото</option>
-                <option value="photo-cutout">Фото-кукла (всё фото целиком)</option>
-              </select>
+            <label class="switch-row">
+              <input id="pg-remove-bg" type="checkbox" checked />
+              <span>Вырезать фон</span>
             </label>
-            <label class="switch-row" style="margin-top:18px;">
-              <input id="pg-use-photo-head" type="checkbox" checked />
-              <span>Настоящее лицо с фото</span>
-            </label>
-          </div>
-
-          <div class="row-2">
-            <label>Плотность тела: <strong id="pg-vol-lbl">1.00×</strong>
-              <input id="pg-volume" type="range" min="0.7" max="2.0" step="0.05" value="1.0" />
-            </label>
-            <label>Высота рта: <strong id="pg-mouth-lbl">73%</strong>
-              <input id="pg-mouth-y" type="range" min="0.50" max="0.86" step="0.01" value="0.73" />
-            </label>
-          </div>
-
-          <div class="row-2">
-            <label>Удаление фона: <strong id="pg-thresh-lbl">24</strong>
+            <label>Порог фона: <strong id="pg-thresh-lbl">24</strong>
               <input id="pg-bg-thresh" type="range" min="6" max="95" step="2" value="24" />
             </label>
-            <label class="switch-row" style="margin-top:18px;">
-              <input id="pg-remove-bg" type="checkbox" checked />
-              <span>Вырезать фон авто</span>
+          </div>
+
+          <div class="row-2">
+            <label class="switch-row">
+              <input id="pg-move-arms" type="checkbox" checked />
+              <span>Двигать руками</span>
+            </label>
+            <label>Ширина корпуса: <strong id="pg-split-lbl">1.00×</strong>
+              <input id="pg-torso-split" type="range" min="0.65" max="1.45" step="0.05" value="1.0" />
             </label>
           </div>
 
-          <div class="pg-colors-grid">
-            <label>Кожа <input id="pg-skin" type="color" value="#f1c2a2" /></label>
-            <label>Верх <input id="pg-top" type="color" value="#3b82f6" /></label>
-            <label>Штаны <input id="pg-pants" type="color" value="#1e293b" /></label>
-            <label>Обувь <input id="pg-shoes" type="color" value="#f8fafc" /></label>
-            <label>Волосы <input id="pg-hair" type="color" value="#27272a" /></label>
+          <div class="row-2">
+            <label class="switch-row">
+              <input id="pg-move-mouth" type="checkbox" checked />
+              <span>Двигать ртом</span>
+            </label>
+            <label>Размер рта: <strong id="pg-mscale-lbl">1.00×</strong>
+              <input id="pg-mouth-scale" type="range" min="0.5" max="2.0" step="0.05" value="1.0" />
+            </label>
+          </div>
+
+          <div class="row-2">
+            <label>Высота рта (Y): <strong id="pg-mouth-lbl">14.5%</strong>
+              <input id="pg-mouth-y" type="range" min="0.05" max="0.28" step="0.005" value="0.145" />
+            </label>
+            <label>Сдвиг рта (X): <strong id="pg-mx-lbl">0%</strong>
+              <input id="pg-mouth-x" type="range" min="-0.12" max="0.12" step="0.005" value="0" />
+            </label>
           </div>
 
           <div class="modal-foot">
             <button type="button" class="btn-secondary" data-close="modal-stickman-gen">Отмена</button>
-            <button type="button" id="btn-pg-save" class="btn-primary" disabled>✨ Создать стикмена из фото и выбрать</button>
+            <button type="button" id="btn-pg-save" class="btn-primary" disabled>✨ Добавить человека и выбрать</button>
           </div>
         </div>
       </div>
@@ -1242,11 +1245,11 @@
   <audio id="audio-vo-player" preload="auto"></audio>
   <audio id="audio-sfx-player" preload="auto"></audio>
 
-  <script src="photo-puppet.js?v=13"></script>
-  <script src="stickman-gen.js?v=13"></script>
-  <script src="live-stickman.js?v=13"></script>
-  <script src="cards-extra.js?v=13"></script>
-  <script src="engine.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="photo-puppet.js?v=15"></script>
+  <script src="stickman-gen.js?v=15"></script>
+  <script src="live-stickman.js?v=15"></script>
+  <script src="cards-extra.js?v=15"></script>
+  <script src="engine.js?v=15"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

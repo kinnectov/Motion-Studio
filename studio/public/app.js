@@ -65,7 +65,7 @@ const state = {
   health: { ffmpeg: { available: false }, ai: { provider: 'local' } },
   stickmanPacks: [],
   stickmanImages: {}, // active pack pose -> HTMLImageElement
-  stickmanAssets: { headImg: null, bodyImg: null },
+  stickmanAssets: { headImg: null, bodyImg: null, fullImg: null, leftArmImg: null, rightArmImg: null },
   mediaImages: {}, // uploaded overlay photo id/url -> HTMLImageElement
   styleFiles: [],
   defaultAvatarUrl: null,
@@ -90,6 +90,9 @@ const state = {
   pgConfig: null,
   pgHeadImg: null,
   pgBodyImg: null,
+  pgFullImg: null,
+  pgLeftArmImg: null,
+  pgRightArmImg: null,
   pgAnimating: true,
   pgLightBg: false,
   // Paragraph Montage overrides
@@ -693,7 +696,7 @@ function loadActiveStickmanPack(packId) {
   const pack = getActivePack();
   state.project.stickmanPackId = pack.id;
   state.stickmanImages = {};
-  state.stickmanAssets = { headImg: null, bodyImg: null };
+  state.stickmanAssets = { headImg: null, bodyImg: null, fullImg: null, leftArmImg: null, rightArmImg: null };
 
   (pack.poses || []).forEach((pose) => {
     const img = new Image();
@@ -702,18 +705,18 @@ function loadActiveStickmanPack(packId) {
     state.stickmanImages[pose] = img;
   });
 
-  if (pack.photoHeadUrl) {
-    const hImg = new Image();
-    hImg.onload = () => renderFrame();
-    hImg.src = `${pack.photoHeadUrl}?v=${encodeURIComponent(pack.updatedAt || '1')}`;
-    state.stickmanAssets.headImg = hImg;
-  }
-  if (pack.photoBodyUrl) {
-    const bImg = new Image();
-    bImg.onload = () => renderFrame();
-    bImg.src = `${pack.photoBodyUrl}?v=${encodeURIComponent(pack.updatedAt || '1')}`;
-    state.stickmanAssets.bodyImg = bImg;
-  }
+  const loadAssetImg = (url, key) => {
+    if (!url) return;
+    const im = new Image();
+    im.onload = () => renderFrame();
+    im.src = `${url}?v=${encodeURIComponent(pack.updatedAt || '1')}`;
+    state.stickmanAssets[key] = im;
+  };
+  loadAssetImg(pack.photoHeadUrl, 'headImg');
+  loadAssetImg(pack.photoBodyUrl, 'bodyImg');
+  loadAssetImg(pack.photoFullUrl, 'fullImg');
+  loadAssetImg(pack.photoLeftArmUrl, 'leftArmImg');
+  loadAssetImg(pack.photoRightArmUrl, 'rightArmImg');
 
   syncPackSelectors();
   renderStickmanGrid($('stickman-picker-grid'), state.project.defaultStickman, pack, (pose) => {
@@ -1889,68 +1892,61 @@ function switchSmGenTab(tab) {
    PHOTO-TO-STICKMAN (FULL BODY -> CHUNKY ANIMATED STICKMAN)
    ================================================================ */
 
-function runPhotoAnalysis(syncColorsFromAnalysis = false) {
+function runPhotoAnalysis() {
   if (!state.pgSourceImg || !window.PhotoPuppet) return;
-  const vol = Number($('pg-volume').value) || 1.0;
   const thresh = Number($('pg-bg-thresh').value) || 24;
-  const mouthY = Number($('pg-mouth-y').value) || 0.73;
   const removeBg = $('pg-remove-bg').checked;
-  const renderMode = $('pg-render-mode').value;
-  const usePhotoHead = $('pg-use-photo-head').checked;
+  const moveArms = $('pg-move-arms').checked;
+  const moveMouth = $('pg-move-mouth').checked;
+  const torsoSplitMult = Number($('pg-torso-split').value) || 1.0;
+  const mouthY = Number($('pg-mouth-y').value) || 0.145;
+  const mouthX = Number($('pg-mouth-x').value) || 0;
+  const mouthScale = Number($('pg-mouth-scale').value) || 1.0;
 
-  $('pg-vol-lbl').textContent = `${vol.toFixed(2)}×`;
   $('pg-thresh-lbl').textContent = String(thresh);
-  $('pg-mouth-lbl').textContent = `${Math.round(mouthY * 100)}%`;
+  $('pg-split-lbl').textContent = `${torsoSplitMult.toFixed(2)}×`;
+  $('pg-mouth-lbl').textContent = `${(mouthY * 100).toFixed(1)}%`;
+  $('pg-mx-lbl').textContent = `${Math.round(mouthX * 100)}%`;
+  $('pg-mscale-lbl').textContent = `${mouthScale.toFixed(2)}×`;
 
   const res = PhotoPuppet.analyzePhoto(state.pgSourceImg, {
     threshold: thresh,
     removeBg,
-    volumeMult: vol,
+    moveArms,
+    moveMouth,
+    torsoSplitMult,
     mouthYFrac: mouthY,
-    renderMode,
-    usePhotoHead,
+    mouthXOffset: mouthX,
+    mouthScale,
   });
   state.pgResult = res;
+  state.pgConfig = { ...res.config };
 
-  if (syncColorsFromAnalysis || !state.pgConfig) {
-    state.pgConfig = { ...res.config };
-    $('pg-skin').value = state.pgConfig.skinColor || '#f1c2a2';
-    $('pg-top').value = state.pgConfig.outfitColor || '#3b82f6';
-    $('pg-pants').value = state.pgConfig.pantsColor || '#1e293b';
-    $('pg-shoes').value = state.pgConfig.shoeColor || '#f8fafc';
-    $('pg-hair').value = state.pgConfig.hairColor || '#27272a';
-  } else {
-    state.pgConfig = {
-      ...res.config,
-      skinColor: $('pg-skin').value,
-      bodyColor: $('pg-skin').value,
-      outfitColor: $('pg-top').value,
-      pantsColor: $('pg-pants').value,
-      shoeColor: $('pg-shoes').value,
-      hairColor: $('pg-hair').value,
-    };
-  }
+  const setThumb = (id, url) => {
+    const el = $(id);
+    if (!el) return;
+    if (url) { el.src = url; el.classList.remove('hidden'); }
+    else { el.removeAttribute('src'); el.classList.add('hidden'); }
+  };
+  setThumb('pg-body-thumb', res.photoBodyDataUrl);
+  setThumb('pg-larm-thumb', res.photoLeftArmDataUrl);
+  setThumb('pg-rarm-thumb', res.photoRightArmDataUrl);
 
-  const bt = $('pg-body-thumb');
-  const ht = $('pg-head-thumb');
-  bt.src = res.photoBodyDataUrl;
-  bt.classList.remove('hidden');
-  ht.src = res.photoHeadDataUrl;
-  ht.classList.remove('hidden');
-
-  const hImg = new Image();
-  hImg.onload = () => renderPhotoAnimFrame(performance.now() / 1000);
-  hImg.src = res.photoHeadDataUrl;
-  state.pgHeadImg = hImg;
-
-  const bImg = new Image();
-  bImg.onload = () => renderPhotoAnimFrame(performance.now() / 1000);
-  bImg.src = res.photoBodyDataUrl;
-  state.pgBodyImg = bImg;
+  const loadPgImg = (url, key) => {
+    if (!url) { state[key] = null; return; }
+    const im = new Image();
+    im.onload = () => renderPhotoAnimFrame(performance.now() / 1000);
+    im.src = url;
+    state[key] = im;
+  };
+  loadPgImg(res.photoFullDataUrl, 'pgFullImg');
+  loadPgImg(res.photoBodyDataUrl, 'pgBodyImg');
+  loadPgImg(res.photoLeftArmDataUrl, 'pgLeftArmImg');
+  loadPgImg(res.photoRightArmDataUrl, 'pgRightArmImg');
 
   const st = res.stats;
   $('pg-stats-box').textContent =
-    `Телосложение: ${st.buildLabel} (${st.bodyRatio}×) · Плечи ${st.shoulderPx}px · Талия ${st.waistPx}px · Руки ${st.armPx}px · Ноги ${st.legPx}px · Объект ${st.fgPercent}% кадра`;
+    `Оригинальный человек ${st.bodyW}×${st.bodyH}px · ${st.hasSplitArms ? `Руки отделены (${st.lArmPixels} / ${st.rArmPixels} px)` : 'Руки вместе с корпусом'} · Объект ${st.fgPercent}% кадра`;
   $('btn-pg-save').disabled = false;
   renderPhotoAnimFrame(performance.now() / 1000);
 }
@@ -1962,13 +1958,12 @@ function loadPhotoFileForStickman(file) {
     const img = new Image();
     img.onload = () => {
       state.pgSourceImg = img;
-      state.pgConfig = null;
-      const baseName = String(file.name || 'Герой').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 26);
-      if (!$('pg-name').value.trim() || $('pg-name').value === 'Мой персонаж') {
-        $('pg-name').value = baseName || 'Герой из фото';
+      const baseName = String(file.name || 'Человек').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 26);
+      if (!$('pg-name').value.trim() || $('pg-name').value === 'Человек из фото') {
+        $('pg-name').value = baseName || 'Человек из фото';
       }
-      runPhotoAnalysis(true);
-      toast('Фото проанализировано! Проверь телосложение и анимацию рта/рук.');
+      runPhotoAnalysis();
+      toast('Фото готово! Настоящие руки и рот уже двигаются.');
     };
     img.onerror = () => toast('Не удалось прочитать изображение');
     img.src = reader.result;
@@ -1988,7 +1983,7 @@ function renderPhotoAnimFrame(sec) {
     ctx.fillStyle = state.pgLightBg ? '#334155' : '#94a3b8';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Загрузите фото слева →', 200, 240);
+    ctx.fillText('Загрузите фото справа →', 200, 240);
     ctx.restore();
     return;
   }
@@ -2018,7 +2013,12 @@ function renderPhotoAnimFrame(sec) {
     fakeSpeech,
     null,
     null,
-    { headImg: state.pgHeadImg, bodyImg: state.pgBodyImg }
+    {
+      fullImg: state.pgFullImg,
+      bodyImg: state.pgBodyImg,
+      leftArmImg: state.pgLeftArmImg,
+      rightArmImg: state.pgRightArmImg,
+    }
   );
 }
 
@@ -2036,12 +2036,17 @@ requestAnimationFrame(photoAnimLoop);
 
 async function savePhotoStickmanPack() {
   if (!state.pgConfig || !state.pgResult) return;
-  const name = $('pg-name').value.trim() || 'Персонаж из фото';
+  const name = $('pg-name').value.trim() || 'Человек из фото';
   const btn = $('btn-pg-save');
   btn.disabled = true;
-  btn.textContent = '⏳ Сохраняю 8 поз...';
+  btn.textContent = '⏳ Сохраняю...';
   try {
-    const assets = { headImg: state.pgHeadImg, bodyImg: state.pgBodyImg };
+    const assets = {
+      fullImg: state.pgFullImg,
+      bodyImg: state.pgBodyImg,
+      leftArmImg: state.pgLeftArmImg,
+      rightArmImg: state.pgRightArmImg,
+    };
     const poses = StickmanGen.generateAllPosesDataUrls(state.pgConfig, assets);
     const res = await fetch('/api/stickmen/packs', {
       method: 'POST',
@@ -2050,8 +2055,10 @@ async function savePhotoStickmanPack() {
         name,
         config: state.pgConfig,
         poses,
-        photoHead: state.pgResult.photoHeadDataUrl,
+        photoFull: state.pgResult.photoFullDataUrl,
         photoBody: state.pgResult.photoBodyDataUrl,
+        photoLeftArm: state.pgResult.photoLeftArmDataUrl,
+        photoRightArm: state.pgResult.photoRightArmDataUrl,
       }),
     });
     const data = await res.json();
@@ -2062,12 +2069,12 @@ async function savePhotoStickmanPack() {
     syncAllControls();
     renderFrame();
     $('modal-stickman-gen').classList.add('hidden');
-    toast(`Персонаж «${data.pack.name}» создан из фото!`);
+    toast(`Персонаж «${data.pack.name}» добавлен из фото!`);
   } catch (err) {
     toast(`Ошибка: ${err.message}`, 3500);
   } finally {
     btn.disabled = false;
-    btn.textContent = '✨ Создать стикмена из фото и выбрать';
+    btn.textContent = '✨ Добавить человека и выбрать';
   }
 }
 
@@ -3028,25 +3035,11 @@ if ($('pg-drop-zone')) {
     if (f) loadPhotoFileForStickman(f);
   });
 }
-['pg-volume', 'pg-bg-thresh', 'pg-mouth-y', 'pg-remove-bg', 'pg-render-mode', 'pg-use-photo-head'].forEach((id) => {
+['pg-remove-bg', 'pg-bg-thresh', 'pg-move-arms', 'pg-torso-split', 'pg-move-mouth', 'pg-mouth-scale', 'pg-mouth-y', 'pg-mouth-x'].forEach((id) => {
   const el = $(id);
   if (!el) return;
-  el.addEventListener('input', () => runPhotoAnalysis(false));
-  el.addEventListener('change', () => runPhotoAnalysis(false));
-});
-['pg-skin', 'pg-top', 'pg-pants', 'pg-shoes', 'pg-hair'].forEach((id) => {
-  const el = $(id);
-  if (!el) return;
-  el.addEventListener('input', () => {
-    if (!state.pgConfig) return;
-    state.pgConfig.skinColor = $('pg-skin').value;
-    state.pgConfig.bodyColor = $('pg-skin').value;
-    state.pgConfig.outfitColor = $('pg-top').value;
-    state.pgConfig.pantsColor = $('pg-pants').value;
-    state.pgConfig.shoeColor = $('pg-shoes').value;
-    state.pgConfig.hairColor = $('pg-hair').value;
-    renderPhotoAnimFrame(performance.now() / 1000);
-  });
+  el.addEventListener('input', () => runPhotoAnalysis());
+  el.addEventListener('change', () => runPhotoAnalysis());
 });
 if ($('btn-pg-anim-toggle')) {
   $('btn-pg-anim-toggle').addEventListener('click', () => {
